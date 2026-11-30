@@ -4,7 +4,7 @@ const keywords = new Set((
   'abstract assert break byte case catch char class const continue default do double else enum extends final ' +
   'finally float for goto if implements import instanceof int interface long native new non-sealed package ' +
   'permits private protected public record return sealed short static strictfp super switch synchronized this ' +
-  'throw throws transient try var void volatile while yield Boolean boolean'
+  'throw throws transient try var void volatile while yield boolean'
 ).split(' '));
 
 function colour(token, trailing) {

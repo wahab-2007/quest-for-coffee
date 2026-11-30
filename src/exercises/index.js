@@ -235,10 +235,16 @@ function traceSteps(steps) {
   readout.setAttribute('aria-live', 'polite');
   const actions = element('div', 'q-trace-actions');
   let cursor = 0;
-  const previous = button('← Previous step', () => { cursor--; draw(); });
-  const next = button('Next step →', () => { cursor++; draw(); });
+  const previous = button('← Previous step', () => advance(-1, previous));
+  const next = button('Next step →', () => advance(1, next));
   actions.append(previous, next);
   section.append(readout, actions);
+
+  function advance(offset, currentControl) {
+    cursor += offset;
+    draw();
+    if (currentControl.disabled) (offset < 0 ? next : previous).focus();
+  }
 
   function draw() {
     const step = steps[cursor];
@@ -277,12 +283,16 @@ function startingAnswer(exercise, initialAnswer) {
     return order;
   }
   if (type === 'multi' || type === 'construct' || type === 'match') {
-    return Array.isArray(initialAnswer) ? [...initialAnswer] : [];
+    if (!Array.isArray(initialAnswer)) return [];
+    const size = type === 'match' ? exercise.pairs.length : options.length;
+    const isIndex = value => Number.isInteger(value) && value >= 0 && value < size;
+    if (type === 'match') return initialAnswer.slice(0, options.length).map(value => isIndex(value) ? value : undefined);
+    return [...new Set(initialAnswer.filter(isIndex))];
   }
   if (type === 'blank') {
-    if (Array.isArray(initialAnswer)) return [...initialAnswer];
     const blanks = Array.isArray(answer) ? answer.length : 1;
-    return Array.from({ length: blanks }, (_, index) => index === 0 && typeof initialAnswer === 'string' ? initialAnswer : '');
+    const values = Array.isArray(initialAnswer) ? initialAnswer : [initialAnswer];
+    return Array.from({ length: blanks }, (_, index) => typeof values[index] === 'string' ? values[index] : '');
   }
   if (type === 'fix') return typeof initialAnswer === 'string' ? initialAnswer : exercise.code ?? '';
   if (type === 'output') return typeof initialAnswer === 'string' ? initialAnswer : '';
@@ -293,22 +303,25 @@ function isReady(exercise, answer) {
   if (exercise.type === 'match') return answer.filter(Number.isInteger).length === exercise.options.length;
   if (exercise.type === 'blank') return answer.every(value => value.trim().length > 0);
   if (Array.isArray(answer)) return answer.length > 0;
-  // An empty output can be the expected answer when a program prints nothing.
-  if (exercise.type === 'output') return true;
   if (exercise.type === 'fix') return answer.trim().length > 0;
-  return answer !== undefined;
+  return answer !== undefined && answer !== null;
 }
 
 export function mountExercise(container, exercise, {
   onCheck = () => {},
   onAnswer = () => {},
   exam = false,
+  showHint = true,
   initialAnswer,
 } = {}) {
   const name = `quest-exercise-${++exerciseNumber}`;
   const root = element('section', 'q-exercise');
   root.dataset.exerciseId = exercise.id;
   let answer = startingAnswer(exercise, initialAnswer);
+  let answered = initialAnswer !== undefined && initialAnswer !== null;
+  const canSubmit = () => isReady(exercise, answer) && (
+    answered || (!exam && ['order', 'fix'].includes(exercise.type))
+  );
   const title = element('h3', 'q-prompt', exercise.prompt);
   title.id = `${name}-title`;
   root.setAttribute('aria-labelledby', title.id);
@@ -316,10 +329,12 @@ export function mountExercise(container, exercise, {
 
   function update(value) {
     answer = value;
+    answered = true;
     feedback.replaceChildren();
     feedback.hidden = true;
     root.removeAttribute('data-result');
-    if (check) check.disabled = !isReady(exercise, answer);
+    root.querySelector('[aria-invalid=true]')?.removeAttribute('aria-invalid');
+    if (check) check.disabled = !canSubmit();
     onAnswer(answer);
   }
 
@@ -341,13 +356,25 @@ export function mountExercise(container, exercise, {
   } else if (exercise.type === 'output') {
     const label = element('label', 'q-field', 'Exact program output');
     const text = element('textarea', 'q-output');
+    const noOutput = button('No output', () => {
+      text.value = '';
+      markOutput(true);
+      update('');
+    });
+    function markOutput(empty) {
+      noOutput.setAttribute('aria-pressed', String(empty));
+    }
     text.wrap = 'off';
     text.rows = 4;
     text.spellcheck = false;
     text.value = answer;
-    text.addEventListener('input', () => update(text.value));
+    markOutput(answer === '' && answered);
+    text.addEventListener('input', () => {
+      markOutput(text.value === '');
+      update(text.value);
+    });
     label.append(text);
-    input.append(label);
+    input.append(label, noOutput);
   } else if (exercise.type === 'truefalse') {
     input.append(choiceGroup(['True', 'False'], answer, update, false, name, [true, false]));
   } else {
@@ -360,28 +387,34 @@ export function mountExercise(container, exercise, {
   feedback.setAttribute('aria-live', 'polite');
   feedback.hidden = true;
   let check;
-  const grade = () => gradeExercise(exercise, answer);
+  const grade = () => gradeExercise(exercise, canSubmit() ? answer : undefined);
 
   if (!exam) {
     const actions = element('div', 'q-exercise-actions');
     check = button('Check answer', () => {
       const result = grade();
       root.dataset.result = result.correct ? 'correct' : 'incorrect';
-      const detail = element('p', '', result.explanation);
+      const detail = element('p', '', result.correct ? result.explanation :
+        (showHint && exercise.hint) || 'Review the example and try again.');
+      if (!result.correct) root.querySelector('.q-editor textarea')?.setAttribute('aria-invalid', 'true');
       feedback.replaceChildren(element('strong', '', result.correct ? 'Correct' : 'Try another answer'), detail);
       if (exercise.feedback?.length) {
         const reasons = element('ul', 'q-option-feedback');
+        const selected = Array.isArray(answer) ? answer : [answer];
+        const expected = Array.isArray(exercise.answer) ? exercise.answer : [exercise.answer];
         exercise.feedback.forEach((reason, index) => {
-          if (reason) reasons.append(element('li', '', `${exercise.options?.[index] ?? ''} · ${reason}`));
+          if (reason && (result.correct || (selected.includes(index) && !expected.includes(index)))) {
+            reasons.append(element('li', '', `${exercise.options?.[index] ?? ''} · ${reason}`));
+          }
         });
-        feedback.append(reasons);
+        if (reasons.childElementCount) feedback.append(reasons);
       }
       feedback.hidden = false;
       onCheck(result);
     }, 'q-check');
-    check.disabled = !isReady(exercise, answer);
+    check.disabled = !canSubmit();
     actions.append(check);
-    if (exercise.hint) {
+    if (showHint && exercise.hint) {
       const hint = element('details', 'q-hint');
       hint.append(element('summary', '', 'Show hint'), element('p', '', exercise.hint));
       actions.append(hint);
@@ -393,6 +426,7 @@ export function mountExercise(container, exercise, {
   return {
     destroy: () => root.remove(),
     getAnswer: () => answer,
+    canSubmit,
     grade,
     focus: () => input.querySelector('input,textarea,select,button')?.focus(),
   };

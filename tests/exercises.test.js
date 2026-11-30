@@ -23,11 +23,12 @@ test('multi-select accepts any order and rejects partial, duplicate and extra op
   assert.equal(correct('multi', [0, 2], [0, 2, 3]), false);
 });
 
-test('blank and fix answers ignore whitespace and comments while preserving Java tokens', () => {
+test('code answers ignore spacing while preserving Java tokens and blank context', () => {
   assert.equal(correct('blank', ['private', 'total += 1'], [' private ', 'total+=1']), true);
   assert.equal(correct('blank', ['private', 'int'], ['private']), false);
   assert.equal(correct('blank', 'new Box<>()', 'newBox<>()'), false);
   assert.equal(correct('blank', 'String', 'string'), false);
+  assert.equal(correct('blank', 'public', 'public //'), false);
   assert.equal(correct('fix', 'return x + +y;', 'return x++y;'), false);
   assert.equal(correct('fix', 'return 1.0;', 'return 1 . 0;'), false);
   assert.equal(correct('fix', 'return total + 1;', 'return total /* advance */ + 1;'), true);
@@ -57,6 +58,7 @@ test('matching compares each pair in sequence and true or false is a boolean', (
   assert.equal(correct('match', [2, 0, 1], [2, 0, 1]), true);
   assert.equal(correct('match', [2, 0, 1], [2, 1, 0]), false);
   assert.equal(correct('match', [2, 0, 1], [2, undefined, 1]), false);
+  assert.equal(correct('match', [2, 0, 1], [2, , 1]), false);
   assert.equal(correct('truefalse', false, false), true);
   assert.equal(correct('truefalse', false, 'false'), false);
 });

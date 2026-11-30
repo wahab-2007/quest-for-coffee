@@ -14,15 +14,18 @@ export function tokenizeJava(source) {
 
 function sameSequence(left, right) {
   return Array.isArray(left) && Array.isArray(right) &&
-    left.length === right.length && left.every((value, index) => value === right[index]);
+    left.length === right.length && Array.from(left).every((value, index) => value === right[index]);
 }
 
-function sameCode(left, right) {
+function sameCode(left, right, { ignoreComments = false } = {}) {
   if (typeof left !== 'string' || typeof right !== 'string') return false;
   // Unicode escapes are processed before Java tokenization and can introduce
   // line breaks, comments or quotes. Require an explicit accepted spelling.
   if (/\\u+[\da-fA-F]{4}/u.test(left + right)) return left.trim() === right.trim();
-  const significant = value => tokenizeJava(value).filter(token => !/^[ \t\r\n\f]|^\/\//.test(token) && !token.startsWith('/*'));
+  const significant = value => tokenizeJava(value).filter(token => {
+    if (/^[ \t\r\n\f]/.test(token)) return false;
+    return !ignoreComments || (!token.startsWith('//') && !token.startsWith('/*'));
+  });
   return sameSequence(significant(left), significant(right));
 }
 
@@ -51,7 +54,7 @@ function matches(type, provided, expected) {
       return typeof provided === 'string' && typeof expected === 'string' &&
         normaliseOutput(provided) === normaliseOutput(expected);
     case 'fix':
-      return sameCode(provided, expected);
+      return sameCode(provided, expected, { ignoreComments: true });
     default:
       return provided === expected;
   }
