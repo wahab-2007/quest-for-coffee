@@ -47,7 +47,7 @@ export function freshSave() {
     explored: [],
     settings: {
       master: 0.65, music: 0.3, sfx: 0.6, ambience: 0.35, mute: false,
-      cursor: true, gesture: true, sensitivity: 0.5,
+      pointer: 'system',
       reducedMotion: false, contrast: false, textSize: 'normal', weather: 'off', lighting: 'cycle',
     },
     position: 'w1-01',
@@ -137,12 +137,13 @@ export function importSave(text) {
   save.exams = Array.isArray(raw.exams) ? raw.exams.filter(record).slice(-50).map(item => sanitiseJson(item)) : [];
   save.explored = safeIds(raw.explored);
 
-  for (const setting of ['master', 'music', 'sfx', 'ambience', 'sensitivity']) {
+  for (const setting of ['master', 'music', 'sfx', 'ambience']) {
     save.settings[setting] = decimal(raw.settings[setting], save.settings[setting]);
   }
-  for (const setting of ['mute', 'cursor', 'gesture', 'reducedMotion', 'contrast']) {
+  for (const setting of ['mute', 'reducedMotion', 'contrast']) {
     if (typeof raw.settings[setting] === 'boolean') save.settings[setting] = raw.settings[setting];
   }
+  save.settings.pointer = choose(raw.settings.pointer, ['system', 'cone'], 'system');
   save.settings.textSize = choose(raw.settings.textSize, ['normal', 'large', 'larger'], 'normal');
   save.settings.weather = choose(raw.settings.weather, ['off', 'auto', 'clear', 'rain', 'wind', 'leaves'], 'off');
   save.settings.lighting = choose(raw.settings.lighting, ['auto', 'cycle', 'morning', 'afternoon', 'day', 'sunset', 'night'], 'cycle');

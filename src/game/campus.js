@@ -28,9 +28,9 @@ const walkway = [
 ];
 
 export const landmarks = {
-  jms: { body: [144, 82, 333, 142], door: [318, 226], accent: '#ab5633' },
+  jms: { body: [108, 53, 438, 172], door: [318, 226], accent: '#ab5633' },
   'boyd-orr': { body: [193, 47, 248, 178], door: [321, 227], accent: '#929582' },
-  library: { body: [171, 60, 306, 165], door: [321, 227], accent: '#a5805d' },
+  library: { body: [156, 44, 335, 181], door: [321, 227], accent: '#a5805d' },
   quadrangles: { body: [165, 85, 315, 141], door: [320, 226], accent: '#b59b69' },
   fraser: { body: [169, 93, 307, 132], door: [322, 227], accent: '#b28563' },
   qmu: { body: [176, 91, 310, 134], door: [319, 227], accent: '#99533c' },
@@ -95,7 +95,7 @@ export function layout(area, numberOfLessons = 12) {
 
 export function indoorProps(area, floor = 0) {
   const layouts = {
-    study: floor ? [[122, 110], [126, 172], [323, 110], [320, 172]] : [[138, 104], [310, 104], [138, 166], [310, 166]],
+    study: floor ? [[125, 153], [125, 196], [321, 128], [321, 194]] : [[119, 155], [119, 200], [321, 122], [321, 181]],
     lab: [[92, 112], [159, 112], [286, 112], [353, 112], [123, 178], [324, 178]],
     library: [[131, 130], [316, 130], [131, 198], [316, 198]],
     court: [[144, 118], [304, 118]], cloister: [[123, 150], [327, 150]],
@@ -114,7 +114,10 @@ export function indoorProps(area, floor = 0) {
   });
   return {
     floor, tables, objects,
-    solids: tables.map(([x, y]) => ({ x: x - 27, y: y - 10, width: 54, height: 18 })),
+    solids: [
+      ...tables.map(([x, y]) => ({ x: x - 27, y: y - 10, width: 54, height: 18 })),
+      ...(area.theme === 'study' ? [{ x: 57, y: floor ? 82 : 76, width: 132, height: 47 }] : []),
+    ],
   };
 }
 

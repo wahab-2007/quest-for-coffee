@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { circularGesture } from '../src/systems/cursor.js';
 import {
   claimChest, completeBoss, completeLesson, completeRevision, dueReviews, earnedAchievements,
   exportSave, freshSave, importSave, lessonStatus, levelFor, loadSave, purchaseCosmetic,
@@ -149,29 +148,15 @@ test('levels rise with lifetime XP, including a reachable level 50', () => {
   assert.equal(levelFor(15_000).progress, 1);
 });
 
-function samplePath(shape) {
-  return Array.from({ length: 40 }, (_, index) => {
-    const time = 15 * index;
-    return { ...shape(index, index * 2 * Math.PI / 39), time };
-  });
-}
-
-test('circle recognition works in both directions and rejects a line, zigzag, square and tiny motion', () => {
-  const circle = (direction, radius) => samplePath((index, angle) => ({
-    x: 600 + radius * Math.cos(angle),
-    y: 400 + radius * Math.sin(direction * angle),
-  }));
-  assert.equal(circularGesture(circle(1, 56)), true);
-  assert.equal(circularGesture(circle(-1, 56)), true);
-  assert.equal(circularGesture(circle(1, 6)), false);
-  const line = samplePath(index => ({ x: 22 * index, y: 2 * index }));
-  assert.equal(circularGesture(line), false);
-  const zigzag = samplePath(index => ({ x: index * 4, y: index % 2 === 0 ? 120 : 240 }));
-  assert.equal(circularGesture(zigzag), false);
-  const square = samplePath(index => {
-    const edge = Math.min(Math.floor(index / 10), 3);
-    const progress = (index % 10) * 10;
-    return [{ x: progress, y: 0 }, { x: 100, y: progress }, { x: 100 - progress, y: 100 }, { x: 0, y: 100 - progress }][edge];
-  });
-  assert.equal(circularGesture(square), false);
+test('old RGB saves use the system pointer and preserve progress', () => {
+  const save = freshSave();
+  completeLesson(save, 'w1-01', { score: 1, total: 1, firstCorrect: 1 });
+  const old = JSON.parse(exportSave(save));
+  delete old.settings.pointer;
+  Object.assign(old.settings, { cursor: true, gesture: true, sensitivity: 0.8 });
+  const migrated = importSave(JSON.stringify(old));
+  assert.equal(migrated.settings.pointer, 'system');
+  assert.ok(migrated.lessons['w1-01']);
+  migrated.settings.pointer = 'cone';
+  assert.equal(importSave(exportSave(migrated)).settings.pointer, 'cone');
 });

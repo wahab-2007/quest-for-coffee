@@ -7,7 +7,7 @@ The `codex` branch contains a playable static game and the full authored IOOP2 s
 - The animated canvas world has nine campus districts and nine enterable landmarks. The James McCune Smith Learning Hub also has a study gallery. Adventure mode opens regions through weekly challenges, Free Exploration opens geography, and Focus Mode goes directly to the next checkpoint.
 - The game includes 108 lessons, 648 lesson exercises, 36 exclusive weekly challenge questions, 14 exercise formats, nine weekly challenges and one cumulative final. The Java library includes eight comparison tables. See the curriculum matrices for deck names and slide ranges.
 - Save files contain lesson drafts, XP, active location, unlocked regions, inventory, revision history, bookmarks, statistics and settings. Local storage keeps a previous valid save for recovery. The UI exports, imports and resets progress.
-- The game uses original pixel art built from Canvas drawing and sprite frames, plus synthesised music and sound. Audio, contrast, text sizing, lighting, weather, reduced motion and RGB pointer behaviour are adjustable.
+- The game uses original pixel art built from Canvas drawing and sprite frames, plus synthesised music and sound. Audio, contrast, text sizing, lighting, weather, reduced motion and optional traffic-cone cursor are adjustable.
 
 ## Verification
 

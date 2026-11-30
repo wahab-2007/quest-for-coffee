@@ -1,5 +1,5 @@
 import { AREA_HEIGHT, AREA_WIDTH, HEIGHT, ROOM, WIDTH, areaAt, areas, indoorProps, layout, pixelNoise } from './campus.js';
-import { box, drawArchitecture, drawGround, drawNode, drawNpc, drawProp, drawRoom, drawTree, drawUnicorn } from './art.js';
+import { box, drawArchitecture, drawGround, drawNode, drawNpc, drawProp, drawRoom, drawTree, drawDuck } from './art.js';
 
 const GRID = 8;
 const MARGIN = 5;
@@ -344,7 +344,7 @@ export function createWorld(canvas, {
     const grid = outdoorGrid();
     const stand = { x: node.x + 4, y: node.y + 24 };
     const safe = grid.passable(stand.x, stand.y) ? stand : grid.point(nearestCell(node, grid));
-    Object.assign(player, safe, { facing: 'north' });
+    Object.assign(player, safe, { facing: 'east' });
     snapping = true;
     locationChanged();
     return true;
@@ -441,14 +441,21 @@ export function createWorld(canvas, {
     }
   }
 
+  let lastCssPixel;
+
   function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const scale = rect.width < 650 ? 1.5 : mode === 'title' && !room ? 2.15 : 1.8;
-    const width = Math.max(1, Math.round(rect.width / scale));
-    const height = Math.max(1, Math.round(rect.height / scale));
-    if (canvas.width !== width || canvas.height !== height) {
+    const { clientWidth, clientHeight } = canvas.parentElement;
+    const density = window.devicePixelRatio || 1;
+    const scale = Math.max(1, Math.round(density * (clientWidth < 650 ? 1.65 : 2)));
+    const cssPixel = scale / density;
+    const width = Math.max(1, Math.ceil(clientWidth / cssPixel));
+    const height = Math.max(1, Math.ceil(clientHeight / cssPixel));
+    if (canvas.width !== width || canvas.height !== height || cssPixel !== lastCssPixel) {
       canvas.width = width;
       canvas.height = height;
+      canvas.style.width = `${width * cssPixel}px`;
+      canvas.style.height = `${height * cssPixel}px`;
+      lastCssPixel = cssPixel;
       snapping = true;
     }
     return { width, height };
@@ -517,15 +524,16 @@ export function createWorld(canvas, {
       }
     }
     const renderedPlayer = isTitle ? { ...player, x: width < 400 ? 381 : 434, y: 299, facing: 'east', moving: false, pose: null } : player;
-    actors.push([renderedPlayer.y + .2, () => drawUnicorn(ctx, renderedPlayer, t, reduced, isTitle ? 2 : 1)]);
+    actors.push([renderedPlayer.y + .2, () => drawDuck(ctx, renderedPlayer, t, reduced, isTitle ? 2 : 1)]);
     actors.sort(([a], [b]) => a - b).forEach(([, draw]) => draw());
     if (nearby && ['door', 'exit', 'npc', 'shop', 'library', 'stairs'].includes(nearby.kind)) {
-      box(ctx, '#3e4030', nearby.x - 7, nearby.y - 39, 15, 12);
-      box(ctx, '#c5a46a', nearby.x - 6, nearby.y - 38, 13, 10);
-      box(ctx, '#2b362c', nearby.x - 2, nearby.y - 36, 1, 6);
-      box(ctx, '#2b362c', nearby.x - 1, nearby.y - 36, 4, 1);
-      box(ctx, '#2b362c', nearby.x - 1, nearby.y - 34, 3, 1);
-      box(ctx, '#2b362c', nearby.x - 1, nearby.y - 31, 4, 1);
+      const hintY = Math.min(nearby.y - 39, player.y - 34);
+      box(ctx, '#3e4030', nearby.x - 7, hintY, 15, 12);
+      box(ctx, '#c5a46a', nearby.x - 6, hintY + 1, 13, 10);
+      box(ctx, '#2b362c', nearby.x - 2, hintY + 3, 1, 6);
+      box(ctx, '#2b362c', nearby.x - 1, hintY + 3, 4, 1);
+      box(ctx, '#2b362c', nearby.x - 1, hintY + 5, 3, 1);
+      box(ctx, '#2b362c', nearby.x - 1, hintY + 8, 4, 1);
     }
     ctx.restore();
     if (!room) atmosphere(ctx, width, height, t, time, nextTime, transition, sky, reduced);
@@ -558,14 +566,18 @@ export function createWorld(canvas, {
     if (!active) return;
     const rect = canvas.getBoundingClientRect();
     const point = {
-      x: camera.x + (event.clientX - rect.left) * canvas.width / rect.width,
-      y: camera.y + (event.clientY - rect.top) * canvas.height / rect.height,
+      x: Math.round(camera.x) + (event.clientX - rect.left) * canvas.width / rect.width,
+      y: Math.round(camera.y) + (event.clientY - rect.top) * canvas.height / rect.height,
     };
-    const target = objects().reduce((near, object) => {
-      const hitbox = object.kind === 'door' ? { x: object.x, y: object.y - 12 } : object;
-      const gap = distance(point, hitbox);
-      return gap < (near ? distance(point, near) : 21) ? object : near;
-    }, null);
+    let target = null;
+    let radius = 21;
+    for (const object of objects()) {
+      const centre = object.kind === 'door' ? { x: object.x, y: object.y - 12 } : object;
+      const gap = distance(point, centre);
+      if (gap >= radius) continue;
+      target = object;
+      radius = gap;
+    }
     moveTo(target ?? point, target);
   }
 

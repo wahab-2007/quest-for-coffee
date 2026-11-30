@@ -59,48 +59,92 @@ function arch(ctx, x, y, w, h, warm = false, through = false) {
   }
 }
 
-function label(ctx, text, x, y, colour = '#eedbb0', size = 7) {
+const glyphs = {
+  A:[2,5,7,5,5], B:[6,5,6,5,6], C:[3,4,4,4,3], D:[6,5,5,5,6],
+  E:[7,4,6,4,7], F:[7,4,6,4,4], G:[3,4,5,5,3], H:[5,5,7,5,5],
+  I:[7,2,2,2,7], J:[1,1,1,5,2], K:[5,5,6,5,5], L:[4,4,4,4,7],
+  M:[5,7,7,5,5], N:[5,7,7,7,5], O:[2,5,5,5,2], P:[6,5,6,4,4],
+  Q:[2,5,5,7,3], R:[6,5,6,5,5], S:[3,4,2,1,6], T:[7,2,2,2,2],
+  U:[5,5,5,5,7], V:[5,5,5,5,2], W:[5,5,7,7,5], X:[5,5,2,5,5],
+  Y:[5,5,2,2,2], Z:[7,1,2,4,7], '·':[0,0,2,0,0],
+  0:[7,5,5,5,7], 1:[2,6,2,2,7], 2:[6,1,7,4,7], 3:[6,1,3,1,6], 4:[5,5,7,1,1],
+  5:[7,4,6,1,6], 6:[3,4,7,5,7], 7:[7,1,2,2,2], 8:[7,5,7,5,7], 9:[7,5,7,1,6],
+};
+
+function label(ctx, text, x, y, colour = '#eedbb0') {
+  const left = Math.round(x - (text.length * 4 - 1) / 2);
+  const top = Math.round(y - 2);
   ctx.fillStyle = colour;
-  ctx.font = `bold ${size}px monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, Math.round(x), Math.round(y));
+  [...text.toUpperCase()].forEach((char, index) => glyphs[char]?.forEach((row, dy) => {
+    for (let dx = 0; dx < 3; dx++) {
+      if (row & (4 >> dx)) ctx.fillRect(left + index * 4 + dx, top + dy, 1, 1);
+    }
+  }));
 }
 
 function lintel(ctx, text, x, y, width) {
   box(ctx, '#262c28', x - width / 2, y - 6, width, 12);
   box(ctx, '#a2875d', x - width / 2, y + 5, width, 1);
-  label(ctx, text, x, y, '#fff0c6', 7);
+  label(ctx, text, x, y, '#fff0c6');
 }
 
 function jms(ctx, warm) {
-  box(ctx, '#1d362f80', 136, 220, 365, 14);
-  polygon(ctx, '#b8a58a', [[144, 99], [168, 80], [499, 80], [477, 100]]);
-  polygon(ctx, '#725a4a', [[477, 100], [499, 80], [499, 199], [477, 224]]);
-  box(ctx, '#d5b897', 144, 100, 333, 124);
-  box(ctx, '#847764', 144, 193, 333, 31);
-  for (let i = 0; i < 3; i++) {
-    const y = 103 + i * 29;
-    box(ctx, '#7d4334', 151, y, 321, 26);
-    glass(ctx, 155, y + 3, 310, 18, warm);
-    for (let x = 158; x < 473; x += 10) {
-      box(ctx, '#6b3f33', x - 1, y - 2, 7, 29);
-      box(ctx, '#b35532', x, y - 2, 5, 28);
-      box(ctx, '#d77544', x, y - 2, 2, 26);
+  const xs = [132, 155, 181, 210, 244, 279, 315, 353, 391, 425, 452, 478, 510];
+  const tops = [124, 112, 101, 90, 77, 67, 58, 49, 55, 63, 70, 78, 91];
+  const bases = [200, 201, 202, 203, 204, 205, 206, 206, 205, 203, 201, 200, 197];
+  const edge = ys => xs.map((x, i) => [x, ys[i]]);
+  const between = (top, bottom, colour) => polygon(ctx, colour, [...edge(top), ...edge(bottom).reverse()]);
+  const profile = (x, heights) => {
+    const i = xs.findIndex(value => value >= x);
+    if (i <= 0) return heights[0];
+    const ratio = (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+    return Math.round(heights[i - 1] + ratio * (heights[i] - heights[i - 1]));
+  };
+  box(ctx, '#21372d80', 111, 220, 432, 14);
+  polygon(ctx, '#797a6c', [[117, 131], [152, 111], [516, 100], [545, 112], [528, 218], [112, 220]]);
+  polygon(ctx, '#efdfc8', [[107, 113], [137, 77], [160, 76], [158, 220], [107, 222]]);
+  polygon(ctx, '#b7ac95', [[107, 113], [137, 77], [137, 215], [107, 222]]);
+  polygon(ctx, '#e4d8c2', [[469, 78], [503, 49], [546, 61], [546, 214], [514, 224], [469, 211]]);
+  polygon(ctx, '#b8ad98', [[503, 49], [546, 61], [546, 214], [523, 223], [523, 72]]);
+  for (const [x, y, h] of [[122, 124, 62], [498, 76, 83], [530, 88, 64]]) {
+    glass(ctx, x, y, 7, h, warm);
+  }
+  glass(ctx, 146, 169, 366, 49, warm);
+  for (let x = 160; x <= 499; x += 28) {
+    box(ctx, '#233938', x, 183, 2, 35);
+    box(ctx, '#9caaa3', x + 2, 192, 1, 24);
+  }
+  box(ctx, '#d9cdb5', 111, 220, 419, 4);
+
+  between(tops.map(y => y - 5), tops.map(y => y + 1), '#c3c5b4');
+  between(tops, bases.map(y => y + 2), '#462d2a');
+  const tone = [
+    ['#ac4e38', '#c46449', '#de8565'],
+    ['#ad523c', '#c76c50', '#e08a6a'],
+    ['#a84f3a', '#bc6148', '#d7805f'],
+    ['#914935', '#b15b42', '#cc7656'],
+  ];
+  for (let level = 0; level < 4; level++) {
+    const floor = (x, index) => {
+      const top = profile(x, tops);
+      return Math.round(top + (profile(x, bases) - top) * index / 4);
+    };
+    for (let x = xs[0]; x < xs.at(-1); x += 3) {
+      const y = floor(x, level);
+      const height = floor(x, level + 1) - y;
+      const face = tone[level];
+      const shade = x > 375 ? 0 : x < 160 ? 1 : 2;
+      box(ctx, face[shade], x, y + 1, 3, height - 3);
+      if (x % 9 === xs[0] % 9) {
+        box(ctx, x > 375 ? '#6f372e' : '#8d4334', x + 2, y + 1, 1, height - 3);
+        box(ctx, face[Math.min(2, shade + 1)], x, y + 2, 1, height - 4);
+      }
+      box(ctx, '#3e302e', x, y + height - 2, 3, 2);
     }
-    box(ctx, '#e2c39d', 145, y + 25, 331, 2);
   }
-  for (let x = 160; x <= 435; x += 41) glass(ctx, x, 197, 31, 21, warm || x === 324);
-  glass(ctx, 286, 193, 65, 28, true);
-  box(ctx, '#242b27', 277, 187, 82, 5);
-  box(ctx, '#ead3ab', 142, 221, 339, 3);
-  lintel(ctx, 'JAMES McCUNE SMITH', 318, 180, 116);
-  box(ctx, '#718377', 219, 84, 205, 5);
-  box(ctx, '#daccab', 223, 82, 199, 3);
-  for (let x = 249; x <= 383; x += 33) {
-    box(ctx, '#79695c', x, 78, 24, 4);
-    box(ctx, '#ddc1a0', x + 1, 77, 22, 2);
-  }
+  glass(ctx, 290, 208, 57, 11, true);
+  box(ctx, '#c8d2c7', 286, 205, 65, 2);
+  lintel(ctx, 'JAMES MCCUNE SMITH', 318, 202, 111);
 }
 
 function boyd(ctx, warm) {
@@ -121,21 +165,23 @@ function boyd(ctx, warm) {
 }
 
 function library(ctx, warm) {
-  box(ctx, '#24392c80', 177, 219, 318, 17);
-  polygon(ctx, '#b4a989', [[171, 78], [192, 60], [497, 60], [473, 78]]);
-  polygon(ctx, '#776448', [[473, 78], [497, 60], [497, 205], [473, 223]]);
-  stonework(ctx, 171, 78, 302, 146, '#ae8f69', '#917c5b', '#dec09a');
-  for (let y = 87; y <= 178; y += 22) {
-    for (let x = 182; x <= 440; x += 31) glass(ctx, x, y, 20, 13, warm || pixelNoise(x, y) % 9 === 0);
-    box(ctx, '#b5a389', 171, y + 17, 301, 2);
+  box(ctx, '#24392c80', 175, 220, 326, 15);
+  polygon(ctx, '#b7b2a0', [[171, 65], [191, 44], [491, 44], [466, 65]]);
+  polygon(ctx, '#575e54', [[466, 65], [491, 44], [491, 202], [466, 225]]);
+  box(ctx, '#ada78f', 171, 65, 295, 160);
+  box(ctx, '#ccc4aa', 175, 66, 291, 7);
+  for (let y = 76; y <= 193; y += 13) {
+    glass(ctx, 184, y, 268, 7, warm && y % 3 !== 0);
+    box(ctx, '#d0c3a7', 175, y + 9, 291, 3);
   }
-  for (let x = 173; x < 473; x += 31) {
-    box(ctx, '#c1a47e', x, 76, 5, 133);
-    box(ctx, '#8a7358', x + 4, 76, 1, 132);
+  for (let x = 175; x < 465; x += 26) {
+    box(ctx, '#d2c7ac', x, 67, 5, 137);
+    box(ctx, '#777a6a', x + 5, 67, 2, 137);
   }
-  box(ctx, '#c6b194', 178, 205, 287, 18);
-  glass(ctx, 262, 202, 112, 20, true);
-  lintel(ctx, 'UNIVERSITY LIBRARY', 320, 196, 105);
+  box(ctx, '#858877', 156, 201, 314, 24);
+  glass(ctx, 215, 207, 191, 14, true);
+  glass(ctx, 289, 207, 63, 14, true);
+  lintel(ctx, 'UNIVERSITY LIBRARY', 320, 201, 105);
 }
 
 function sandstone(ctx, { x, y, w, h, roof = '#4f5851', face = '#b9a47f', trim = '#e4cb9f', shadow = '#9b845e' }) {
@@ -412,74 +458,54 @@ export function drawNpc(ctx, x, y, index, t = 0, moving = false) {
   if (Math.floor(t * 4) % 23 !== 0) box(ctx, '#3e392b', x + 2, y - 15, 1, 1);
 }
 
-const sideIdle = [
-  '......................',
-  '...............zzz....',
-  '...............zOz....',
-  '..............zOWOz...',
-  '.............zzOOOzz..',
-  '.............zWOOOWz..',
-  '............zzOOOOzz..',
-  '...........zPzzzzz....',
-  '..........zPPzzzCz....',
-  '.........zPPPCWCWCCz..',
-  '...zz....zPCWWWCXCCz..',
-  '..zPpz...zPWWWWWCCzz..',
-  '..zPPpz..zPWWCCCzz....',
-  '...zPPzzzzWWCCCz......',
-  '....zPPWWWWWCCCz......',
-  '....zPWWWWWWCCCz......',
-  '...zzWWWWWWCCCz.......',
-  '...zCWWWWCCCCz........',
-  '....zCCCCCCCz.........',
-  '....zCzzzzCz..........',
-  '....zCz...zCz.........',
-  '....zzz...zzz.........',
+// Integer-grid frames with a single dark outline, a broad bill and a toy-like gloss.
+const duckSide = [
+  '.........................',
+  '.............#####.......',
+  '...........##hhhhh##.....',
+  '..........#hhhBBBBBB#....',
+  '..........#hBBBBBBBBB#...',
+  '..........#BBBBBBEeBB#...',
+  '...........#BBBBBEeBB####',
+  '...##......#BBBBBBBB#ooO#',
+  '..#hB##...#BBBBBBBBB#oo#.',
+  '.#hBBBB###hBBBBBBBBB###..',
+  '.#BBBBBBBBBBBBBBBBBB#....',
+  '..#BBBBBbbbbbBBBBBBB#....',
+  '...#BBBbbhhhhbbBBBB#.....',
+  '...#BBbBBBBBBBBBBBb#.....',
+  '....#BbbbbBBBBBBbb#......',
+  '.....#bbbbbbbbbbb#.......',
+  '......###########........',
 ];
-
-const forward = [
-  '......................',
-  '..........zzz.........',
-  '..........zOz.........',
-  '.........zOWOz........',
-  '........zzOOOzz.......',
-  '........zWOOOWz.......',
-  '.......zzOOOOOzz......',
-  '........zzzzzzz.......',
-  '......zzCzPPPzCzz.....',
-  '......zPCWWWWWCPz.....',
-  '......zXWWWWWWWXz.....',
-  '.......zwwwCCWz.......',
-  '.......zCWCWWCz.......',
-  '........zCCCCz........',
-  '.......zCWWWWCz.......',
-  '.......zCWWWWCz.......',
-  '.......zCWWWWCz.......',
-  '.......zCCWWCCz.......',
-  '.......zCCzzCCz.......',
-  '.......zCz..zCz.......',
-  '.......zzz..zzz.......',
+const duckFront = [
+  '.........................',
+  '.........#######.........',
+  '.......##hhhhhhh##.......',
+  '......#hhhBBBBBhhh#......',
+  '.....#hhBBBBBBBBBhh#.....',
+  '.....#hBEeBBBBBeEBh#.....',
+  '.....#BBEeBBBBBeEBB#.....',
+  '......#BBBBBBBBBBB#......',
+  '.....##BB#######BB##.....',
+  '....#BB##ooOOOoo##BB#....',
+  '...#BBB#ooOOOOOoo#BBB#...',
+  '..#BBBBB#########BBBBB#..',
+  '..#BBbbbbBBBBBBBbbbbBB#..',
+  '...#bbbbBBBBBBBBBbbbb#...',
+  '....#bbbbbbbbbbbbbbb#....',
+  '.....##bbbbbbbbbbb##.....',
+  '.......###########.......',
 ];
-
-const curled = [
-  '........................',
-  '........................',
-  '........................',
-  '.................zz.....',
-  '................zOOz....',
-  '...............zOWOz....',
-  '..............zWWOOzz...',
-  '.............zzOOOWWz...',
-  '...........zzzzzzzzz....',
-  '........zzzzPPWWWz......',
-  '.....zzzzPPPWWWWWCzz....',
-  '...zzzPPWWWCCWWWXCCz....',
-  '..zPpPPWWWCCCCCCCCzz....',
-  '..zPPWWWWWWCCzzzzz......',
-  '...zPWWWWCCCz...........',
-  '...zzWWCCCCz............',
-  '....zzzzzzz.............',
-];
+const duckBack = duckFront.map((row, index) => {
+  if (index >= 8 && index <= 11) return [
+    '.....##BBBBBBBBBBB##.....',
+    '....#hhBBBBBBBBBBBhh#....',
+    '...#BBBBBbbbbbBBBBBBB#...',
+    '..#BBBBbbBBBBBbbBBBBBB#..',
+  ][index - 8];
+  return row.replace(/[Ee]/g, 'B');
+});
 
 const cup = ['.zzzzzz.', 'zWWWWWWz', 'zWCCCzWz', 'zWCWCzz.', '.zzz....'];
 const bean = ['.zzz..', 'zOOOz.', 'zOWOOz', 'zOOWOz', '.zOOz.', '..zz..'];
@@ -526,49 +552,38 @@ function poseDetails(ctx, pose, t, reduced) {
   }
 }
 
-export function drawUnicorn(ctx, player, t, reduced, size = 1) {
+const coneColours = {
+  mint: '#68bb8e', berry: '#d96698', gold: '#f7c852', reflective: '#9fb8cc',
+};
+
+export function drawDuck(ctx, player, t, reduced, size = 1) {
   const { x, y, facing, moving, cosmetic, pose } = player;
-  const poseName = pose?.name;
-  const dancing = !reduced && ['celebrate', 'challenge', 'receive'].includes(poseName);
-  const gait = !reduced && moving ? Math.floor(t * 9) % 4 : 0;
-  const hopHeight = poseName === 'challenge' ? 8 : poseName === 'receive' ? 3 : 5;
-  const bob = dancing ? Math.abs(Math.sin(t * 13)) * hopHeight : gait % 2;
-  box(ctx, '#29372b70', x - 10 * size, y - 1, 21 * size, 4 * size);
-  box(ctx, '#29372b60', x - 7 * size, y - 2, 16 * size, 6 * size);
-  const coat = { z: '#332e2d', P: '#c594a2', p: '#e8b0b9', W: '#f2e8ce', w: '#e8d9b9', C: '#d9c8a8', X: '#342b27', O: '#e5833f' };
-  if (['mint', 'moss', 'fern'].includes(cosmetic)) coat.O = '#7fbc7d';
-  else if (cosmetic?.includes('rain') || cosmetic?.includes('blue')) coat.O = '#6bacc6';
-  else if (cosmetic === 'berry') coat.O = '#c76587';
-  else if (cosmetic === 'gold') coat.O = '#e2b85d';
-  else if (cosmetic === 'reflective') coat.O = '#819da5';
-  const direction = poseName === 'drink' || poseName === 'sleep' ? (facing === 'west' ? 'west' : 'east') :
-    ['think', 'receive', 'challenge'].includes(poseName) ? 'south' : facing;
-  const sprite = poseName === 'sleep' ? curled : direction === 'north' || direction === 'south' ? forward : sideIdle;
-  const flip = direction === 'west';
-  const blink = !reduced && Math.floor(t * 5) % 41 === 0;
+  const action = pose?.name;
+  const profile = action === 'drink' || action === 'sleep';
+  const direction = profile ? (facing === 'west' ? 'west' : 'east') : facing;
+  const sprite = direction === 'north' ? duckBack : direction === 'south' ? duckFront : duckSide;
+  const scale = size;
+  const step = moving && !reduced ? Math.round(Math.sin(t * 24)) : 0;
+  const bounce = !reduced && ['celebrate', 'receive', 'challenge'].includes(action)
+    ? Math.round(Math.abs(Math.sin(t * 10)) * 5) : 0;
+  const blink = action === 'sleep' || (!reduced && Math.floor(t * 6) % 43 === 0);
+  const palette = { '#': '#172c40', h: '#8be3f7', B: '#35a8e0', b: '#2076b8', E: '#0c2238',
+    e: '#f5fffc', o: '#ed8c2e', O: '#ffd183' };
+  if (blink) Object.assign(palette, { E: '#2479ad', e: '#2479ad' });
+  box(ctx, '#182b285e', x - 11 * scale, y - 1, 22 * scale, 4 * scale);
   ctx.save();
-  ctx.translate(Math.round(x), Math.round(y - bob));
-  ctx.scale(flip ? -size : size, size);
-  if (poseName === 'doorway' && !reduced) ctx.globalAlpha = Math.min(1, .38 + (1 - pose.remaining / pose.duration) * 1.2);
-  for (const [row, line] of sprite.entries()) {
-    for (const [column, original] of [...line].entries()) {
-      let pixel = original;
-      if (pixel === 'X' && (blink || direction === 'north' || poseName === 'sleep')) pixel = direction === 'north' ? 'P' : 'C';
-      if (!coat[pixel]) continue;
-      if (direction === 'north' && row > 12 && [9, 10].includes(column) && row < 18) pixel = 'P';
-      const lift = row > 18 && (gait === 1 && column < 10 || gait === 3 && column >= 10) ? 1 : 0;
-      const sip = poseName === 'drink' && column > 11 && row < 12 ? 2 : 0;
-      box(ctx, coat[pixel], column - 10, row - sprite.length - lift + sip, 1, 1);
-    }
+  ctx.translate(Math.round(x), Math.round(y - bounce - Math.max(0, step)));
+  ctx.scale(direction === 'west' ? -scale : scale, scale);
+  if (action === 'doorway' && !reduced) ctx.globalAlpha = Math.min(1, .58 + 1 - pose.remaining / pose.duration);
+  stamp(ctx, sprite, palette, -12, -sprite.length + (profile ? 1 : 0));
+  if (cosmetic !== 'classic' && coneColours[cosmetic]) {
+    const front = direction === 'north' || direction === 'south';
+    const hatX = front ? 0 : 5;
+    stamp(ctx, ['...##...', '...#O#..', '..#OO#..', '..#WW#..', '.#OOOO#.', '########'],
+      { '#': '#283243', O: coneColours[cosmetic], W: '#fff5d8' }, hatX - 4, -22);
   }
-  if (poseName) poseDetails(ctx, poseName, t, reduced);
+  if (action) poseDetails(ctx, action, t, reduced);
   ctx.restore();
-  if (dancing && poseName === 'celebrate') {
-    for (let i = 0; i < 8; i++) {
-      const angle = t * 1.4 + i * Math.PI / 4;
-      box(ctx, i % 2 ? '#fff0b9' : '#e1bc6c', x + Math.cos(angle) * 21, y - 14 + Math.sin(angle) * 15, 2, 2);
-    }
-  }
 }
 
 export function drawNode(ctx, object, status, t, target = false) {
@@ -591,7 +606,7 @@ export function drawNode(ctx, object, status, t, target = false) {
       box(ctx, '#274831', x - 3, y, 2, 2);
       box(ctx, '#274831', x - 1, y + 2, 2, 2);
       box(ctx, '#274831', x + 1, y - 2, 2, 4);
-    } else label(ctx, String(object.label).padStart(2, '0'), x + .5, y + .8, available ? '#402f22' : '#433f34', 7);
+    } else label(ctx, String(object.label).padStart(2, '0'), x + .5, y + .8, available ? '#402f22' : '#27291f');
   } else if (kind === 'chest') {
     const opened = complete;
     box(ctx, '#372b24', x - 10, y - 9, 20, 11);
@@ -608,7 +623,7 @@ export function drawNode(ctx, object, status, t, target = false) {
     box(ctx, '#353a2d', x - 7, y - 19, 14, 14);
     box(ctx, available ? '#dfaf67' : '#928465', x - 2, y - 16, 4, 6);
     box(ctx, available ? '#f5d588' : '#928465', x - 1, y - 10, 2, 2);
-    label(ctx, kind === 'final' ? 'FINALE' : 'BOSS', x, y + 9, '#f0dab2', 7);
+    label(ctx, kind === 'final' ? 'FINALE' : 'BOSS', x, y + 9, '#f0dab2');
   } else if (kind === 'door' || kind === 'exit' || kind === 'shop' || kind === 'library' || kind === 'stairs') {
     if (target || kind !== 'door') {
       box(ctx, '#475145', x - 8, y - 3, 16, 7);
@@ -653,41 +668,87 @@ function indoorCounter(ctx, theme) {
   }
 }
 
-export function drawRoom(ctx, area, props, t) {
-  box(ctx, '#1d2924', 0, 0, ROOM.width, ROOM.height);
-  const floorColours = {
-    court: ['#aaa088', '#8a846d', '#bcad92'], cloister: ['#989078', '#797964', '#b2a485'],
-    lab: ['#7f8b7c', '#627267', '#9aab95'], library: ['#987251', '#795d46', '#bb946c'],
-    hall: ['#a19578', '#807960', '#c0b18d'], shop: ['#997050', '#76503c', '#b98865'],
-  };
-  const [base, joint, grain] = floorColours[area.theme] ?? ['#997956', '#846748', '#ba9b6b'];
-  pavers(ctx, 35, 32, 378, 211, base, joint, [grain]);
-  for (let y = 99; y < 220; y += 14) box(ctx, '#b28c61', 46, y, 355, 1);
-  box(ctx, '#534338', 25, 24, 398, 18);
-  box(ctx, '#b2906c', 34, 29, 380, 13);
-  box(ctx, '#b29976', 31, 42, 12, 202);
-  box(ctx, '#8c7357', 406, 42, 11, 202);
-  box(ctx, '#d9b687', 41, 43, 2, 197);
-  box(ctx, '#544438', 37, 241, 165, 8);
-  box(ctx, '#544438', 246, 241, 165, 8);
-  box(ctx, '#b7a183', 203, 240, 42, 12);
-  for (let x = 52; x <= 399; x += 68) glass(ctx, x, 34, 35, 16, true);
-  box(ctx, '#764f46', 175, 116, 98, 103);
-  box(ctx, '#9d6a54', 180, 121, 88, 93);
-  box(ctx, '#b18863', 183, 124, 82, 87);
-  box(ctx, '#996954', 184, 125, 80, 85);
-  for (let y = 129; y <= 210; y += 13) {
-    polygon(ctx, '#c59062', [[216, y + 4], [224, y], [232, y + 4], [224, y + 8]]);
+const roomStyles = {
+  study:    { floor: '#a6aba4', seam: '#8f9892', glint: '#c9cec0', wall: '#e3dfca', side: '#a9afa1', metal: '#414d48', seat: '#b46647', table: '#dfba81' },
+  lab:      { floor: '#677c80', seam: '#52646b', glint: '#859495', wall: '#b7b7a8', side: '#8a9290', metal: '#576060', seat: '#4e6883', table: '#b4b5a4' },
+  library:  { floor: '#65766b', seam: '#4f6258', glint: '#819389', wall: '#e0cfaa', side: '#9f896c', metal: '#38433d', seat: '#97684a', table: '#d2ac77' },
+  court:    { floor: '#8a9a67', seam: '#717c4d', glint: '#a9ad79', wall: '#bbac85', side: '#8f886b', metal: '#525a46', seat: '#826646', table: '#b99164' },
+  cloister: { floor: '#a4a08e', seam: '#807e6a', glint: '#bbb2a0', wall: '#cbbea1', side: '#948c76', metal: '#45493d', seat: '#796249', table: '#af916b' },
+  cafe:     { floor: '#b29b7b', seam: '#988266', glint: '#d1bfa0', wall: '#d6d8c0', side: '#89968a', metal: '#4f6d67', seat: '#44685d', table: '#e1c497' },
+  shop:     { floor: '#755f54', seam: '#5c4e46', glint: '#988376', wall: '#ae775e', side: '#70483c', metal: '#482f35', seat: '#823c50', table: '#c28d64' },
+  union:    { floor: '#957653', seam: '#735338', glint: '#ac8a60', wall: '#bcac83', side: '#7e6350', metal: '#513c35', seat: '#5b7457', table: '#b5885f' },
+  hall:     { floor: '#b0a18a', seam: '#8f846b', glint: '#c9bda2', wall: '#ceb891', side: '#928269', metal: '#4d4238', seat: '#8e4f44', table: '#a58261' },
+};
+
+function roomBackdrop(ctx, theme, style, floor) {
+  const gothic = ['court', 'cloister', 'hall', 'union'].includes(theme);
+  if (gothic) {
+    stonework(ctx, 34, 32, 380, 51, style.wall, style.side, style.glint);
+    for (let x = 53; x <= 380; x += 48) {
+      arch(ctx, x, 41, 32, 39, theme === 'hall' || theme === 'union', theme === 'court' || theme === 'cloister');
+      box(ctx, style.glint, x - 8, 32, 3, 51);
+    }
+    if (theme === 'hall' || theme === 'union') {
+      box(ctx, theme === 'hall' ? '#754944' : '#455647', 191, 88, 66, 152);
+      for (const x of [194, 250]) box(ctx, '#b29b67', x, 89, 3, 148);
+    } else {
+      box(ctx, style.glint, 195, 86, 58, 155);
+      pavers(ctx, 197, 87, 54, 152, style.floor, style.seam, [style.glint]);
+    }
+    return;
   }
-  indoorCounter(ctx, area.theme);
+  box(ctx, style.wall, 34, 30, 380, 43);
+  const windows = theme === 'study' || theme === 'cafe' ? 8 : 5;
+  for (let i = 0; i < windows; i++) {
+    const gap = Math.floor(352 / windows);
+    const x = 48 + i * gap;
+    glass(ctx, x, 40, gap - 7, theme === 'study' ? 29 : 24, theme === 'shop');
+    if (theme === 'study') {
+      box(ctx, '#a64e35', x + 1, 40, 2, 28);
+      box(ctx, '#d18261', x + 3, 40, 2, 28);
+    }
+  }
+  if (theme === 'study') {
+    // Open circulation runs between the tiered timber seats and the window benches.
+    const y = floor ? 83 : 77;
+    box(ctx, '#344549', 58, y, 131, 46);
+    for (let i = 0; i < 4; i++) {
+      box(ctx, '#ac774e', 58 + i * 5, y + i * 10, 130 - i * 10, 10);
+      box(ctx, '#dfaf7a', 58 + i * 5, y + i * 10, 130 - i * 10, 3);
+      box(ctx, '#704b37', 58 + i * 5, y + i * 10 + 9, 130 - i * 10, 1);
+    }
+    box(ctx, '#42716b', 273, 81, 82, 12);
+    box(ctx, '#99bca7', 273, 80, 82, 2);
+    box(ctx, '#f1dec2', 195, 81, 60, 155);
+    for (const x of [195, 254]) box(ctx, '#b7a487', x, 81, 2, 155);
+  } else if (theme === 'cafe' || theme === 'shop') {
+    box(ctx, style.metal, 64, 76, 119, 13);
+    box(ctx, style.table, 64, 76, 119, 4);
+    for (let x = 82; x < 178; x += 21) box(ctx, style.seat, x, 94, 8, 6);
+  }
+}
+
+export function drawRoom(ctx, area, props, t) {
+  const theme = area.theme;
+  const style = roomStyles[theme];
+  box(ctx, '#1c2c28', 0, 0, ROOM.width, ROOM.height);
+  pavers(ctx, 35, 32, 378, 211, style.floor, style.seam, [style.glint]);
+  roomBackdrop(ctx, theme, style, props.floor);
+  box(ctx, style.side, 31, 40, 12, 204);
+  box(ctx, style.metal, 406, 40, 11, 204);
+  box(ctx, style.wall, 41, 73, 2, 167);
+  box(ctx, style.metal, 36, 241, 166, 8);
+  box(ctx, style.metal, 246, 241, 167, 8);
+  box(ctx, style.side, 203, 240, 42, 12);
+  if (['lab', 'library', 'shop', 'cafe'].includes(theme)) indoorCounter(ctx, theme);
   for (const [x, y] of props.tables) {
     box(ctx, '#573f34', x - 22, y - 7, 44, 17);
-    box(ctx, '#b78a60', x - 26, y - 12, 52, 15);
+    box(ctx, style.table, x - 26, y - 12, 52, 15);
     box(ctx, '#d1a77a', x - 24, y - 11, 48, 2);
     box(ctx, '#765944', x - 22, y + 5, 3, 6);
     box(ctx, '#765944', x + 20, y + 5, 3, 6);
     box(ctx, '#644b3b', x - 8, y + 10, 16, 10);
-    box(ctx, '#9b7455', x - 7, y + 11, 14, 6);
+    box(ctx, style.seat, x - 7, y + 11, 14, 6);
     box(ctx, '#644b3b', x - 8, y - 20, 16, 9);
     if (area.theme === 'lab') {
       box(ctx, '#283c39', x + 1, y - 19, 19, 13);

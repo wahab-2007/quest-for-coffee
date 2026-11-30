@@ -1,6 +1,6 @@
 # Quest for Coffee
 
-Explore a fictionalised Gilmorehill campus as a traffic-cone unicorn. Learn Java through 108 IOOP2 checkpoints, nine weekly challenges and a final course challenge. Earn coffee beans as you study, revisit difficult concepts in the library, and spend beans on cosmetics without losing lifetime experience.
+Explore a fictionalised Gilmorehill campus as a blue rubber duck. Learn Java through 108 IOOP2 checkpoints, nine weekly challenges and a final course challenge. Earn coffee beans as you study, revisit difficult concepts in the library, and spend beans on cosmetics without losing lifetime experience.
 
 ## Play locally
 
