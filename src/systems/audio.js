@@ -51,16 +51,37 @@ const textures = {
   page: [0.24, 1900, 0.046],
 };
 
-// Each row names a scale of notes, a subdivision in seconds, and a bass figure.
+// Original eight-bar instrumentals. Subdivisions give the chords, pocket drums
+// and sparse upper motif independent entrances, including deliberately empty bars.
+const cues = {
+  campus: {
+    bpm: 78, swing: .075,
+    chords: [[45, 55, 59, 62, 65], [43, 53, 57, 62, 64], [40, 52, 55, 59, 62], [41, 52, 57, 60, 67]],
+    hooks: { 5: 74, 11: 69, 19: 67, 30: 72, 36: 71, 43: 65, 55: 69 },
+    drums: true,
+  },
+  coffee: {
+    bpm: 86, swing: .11,
+    chords: [[46, 53, 57, 60, 65], [48, 55, 58, 62, 65], [43, 53, 55, 58, 62], [45, 55, 59, 62, 64]],
+    hooks: { 3: 67, 9: 69, 16: 65, 21: 62, 34: 70, 47: 67, 52: 64, 60: 65 },
+    drums: true,
+  },
+  calm: {
+    bpm: 71, swing: .025,
+    chords: [[40, 55, 57, 59, 64], [47, 54, 59, 62, 66], [45, 52, 55, 60, 64], [43, 50, 55, 62, 66]],
+    hooks: { 8: 71, 14: 69, 21: 66, 34: 67, 50: 71, 59: 66 },
+    drums: false,
+  },
+  challenge: {
+    bpm: 88, swing: .055,
+    chords: [[38, 53, 57, 60, 64], [43, 53, 58, 62, 65], [46, 53, 57, 60, 67], [45, 52, 55, 61, 65]],
+    hooks: { 2: 65, 7: 69, 14: 64, 23: 67, 37: 70, 48: 69, 55: 64, 60: 61 },
+    drums: true,
+  },
+};
 const themes = {
-  campus: [[60, 64, 67, 69, 72, 67, 64, 62, 65, 69, 72, 74, 72, 69, 65, 62], 0.49, [48, 45, 41, 43]],
-  library: [[57, 60, 64, null, 67, 64, null, 60, 55, 59, 62, null, 67, 62, null, 59], 0.64, [45, 45, 43, 43]],
-  coffee: [[60, null, 64, 70, 67, null, 65, 64, 65, 69, 72, null, 70, 67, 62, null], 0.47, [48, 48, 41, 43]],
-  lesson: [[64, 67, null, 71, 72, null, 67, null, 62, 65, null, 69, 67, null, 65, null], 0.59, [48, 48, 50, 43]],
-  night: [[57, null, 60, null, 64, null, 67, 64, 55, null, 59, null, 62, null, 60, null], 0.74, [45, 45, 43, 41]],
-  boss: [[50, 60, 57, 55, 50, 57, 60, 62, 53, 65, 60, 57, 55, 62, 65, 67], 0.35, [38, 38, 41, 43]],
-  final: [[60, 65, 69, 72, 76, 72, 69, 67, 62, 67, 71, 74, 77, 76, 74, 71], 0.54, [48, 41, 43, 48]],
-  lab: [[60, null, 65, 67, 65, null, 62, 60, 62, null, 67, 69, 67, null, 64, 62], 0.51, [48, 48, 50, 43]],
+  campus: cues.campus, coffee: cues.coffee, library: cues.calm, lesson: cues.calm,
+  night: cues.calm, lab: cues.campus, boss: cues.challenge, final: cues.challenge,
 };
 
 const ambienceLayers = {
@@ -143,24 +164,62 @@ export function createAudio(initialSettings = {}) {
     source.start(when, Math.random() * 1.6, duration + 0.01);
   }
 
+  function playChord(pitches, when, length, weight) {
+    for (const [voice, pitch] of pitches.entries()) {
+      const start = when + voice * .025;
+      note(channels.music, pitch, start, length, weight, 'sine', .048);
+      if (voice > 0) note(channels.echo, pitch + 12, start + .03, length * .56, weight * .20, 'triangle', .018);
+    }
+  }
+
+  function kick(when, weight) {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.frequency.setValueAtTime(94, when);
+    oscillator.frequency.exponentialRampToValueAtTime(42, when + .14);
+    envelope.gain.setValueAtTime(.0001, when);
+    envelope.gain.exponentialRampToValueAtTime(weight, when + .008);
+    envelope.gain.exponentialRampToValueAtTime(.0001, when + .22);
+    oscillator.connect(envelope).connect(channels.music);
+    oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+    oscillator.start(when);
+    oscillator.stop(when + .23);
+  }
+
+  function playSubdivision(theme, tick, when, beat) {
+    const bar = Math.floor(tick / 8);
+    const position = tick % 8;
+    const [bass, ...chord] = theme.chords[Math.floor(bar / 2)];
+    const sparse = bar === 3 || bar === 7;
+    if (position === 0 && !sparse) {
+      playChord(chord, when, beat * 6.7, .09);
+      note(channels.music, bass - 12, when, beat * 5.4, .16, 'sine', .075);
+    } else if (position === 5 && bar % 2 === 0) {
+      playChord([chord[1], chord[3]], when, beat * 3, .055);
+    }
+    if (Object.hasOwn(theme.hooks, tick)) {
+      note(channels.echo, theme.hooks[tick], when, beat * 3.6, .072, 'sine', .028);
+      note(channels.echo, theme.hooks[tick] + 12, when + .06, beat * 1.8, .017, 'sine');
+    }
+    if (!theme.drums || sparse) return;
+    if (position === 0 || position === (bar % 2 ? 5 : 6)) kick(when, position ? .20 : .32);
+    if (position === 4) {
+      noiseVoice(channels.music, when + .019, .12, 1530, .067);
+      note(channels.music, 47, when + .016, .068, .048, 'triangle');
+    }
+    if ([2, 5, 7].includes(position)) noiseVoice(channels.music, when + .026, .045, 4200, position === 7 ? .022 : .036);
+  }
+
   function scheduleMusic() {
     if (!context || context.state !== 'running' || settings.mute) return;
     const now = context.currentTime;
     const theme = themes[currentScene];
     if (theme && settings.music > 0) {
-      const [melody, beat, bass] = theme;
-      if (melodyTime < now) melodyTime = now + 0.015;
-      while (melodyTime < now + 0.15) {
-        const pitch = melody[melodyStep % melody.length];
-        if (pitch !== null) {
-          note(channels.music, pitch, melodyTime, beat * 1.6, 0.15, 'triangle', 0.027);
-          note(channels.music, pitch + 12, melodyTime + 0.002, beat * 1.14, 0.026, 'sine');
-        }
-        if (melodyStep % 4 === 0) {
-          const root = bass[Math.floor(melodyStep / 4) % bass.length];
-          note(channels.music, root, melodyTime, beat * 3.8, 0.12, 'sine', 0.07);
-          note(channels.music, root + 7, melodyTime + 0.06, beat * 2.7, 0.055, 'sine', 0.06);
-        }
+      const beat = 30 / theme.bpm;
+      if (melodyTime < now) melodyTime = now + .02;
+      while (melodyTime < now + .15) {
+        const tick = melodyStep % 64;
+        playSubdivision(theme, tick, melodyTime + (tick % 2 ? theme.swing : 0), beat);
         melodyStep++;
         melodyTime += beat;
       }
@@ -231,6 +290,17 @@ export function createAudio(initialSettings = {}) {
       gain.connect(master);
       channels[name] = gain;
     }
+    const echo = context.createGain();
+    const delay = context.createDelay(.45);
+    const damping = context.createBiquadFilter();
+    const returnGain = context.createGain();
+    delay.delayTime.value = .28;
+    damping.type = 'lowpass';
+    damping.frequency.value = 1200;
+    returnGain.gain.value = .32;
+    echo.connect(channels.music);
+    echo.connect(delay).connect(damping).connect(returnGain).connect(channels.music);
+    channels.echo = echo;
     staticNoise = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
     const samples = staticNoise.getChannelData(0);
     for (let index = 0; index < samples.length; index++) {
