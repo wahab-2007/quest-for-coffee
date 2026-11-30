@@ -163,3 +163,4 @@ html[data-text="larger"] { font-size:125%; }
 button,#campus { -webkit-tap-highlight-color:transparent; }
 .reward .tile:last-child .bean { animation:bean-arrival .55s cubic-bezier(.2,.85,.25,1) both; }
 @keyframes bean-arrival { from { opacity:0; transform:translate(-2.2rem,1.3rem) rotate(-135deg) scale(.3); } to { opacity:1; transform:rotate(-40deg) scale(1); } }
+#game[data-motion="true"] * { animation:none!important; transition:none!important; }

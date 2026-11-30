@@ -55,8 +55,11 @@ const world = createWorld(canvas, {
     currentArea = name ?? id;
     currentWeek = week ?? currentWeek;
     if (playing && id !== lastAreaKey) {
+      if (id.includes('-interior') && !lastAreaKey?.includes('-interior')) audio.play('doorOpen');
+      if (!id.includes('-interior') && lastAreaKey?.includes('-interior')) audio.play('doorClose');
       lastAreaKey = id;
-      if (!save.explored.includes(id)) { save.explored.push(id); persist(); }
+      const district = id.split('-interior')[0];
+      if (!save.explored.includes(district)) { save.explored.push(district); persist(); }
       if (!panel.open) audio.setScene(worldScene());
     }
     updateHud();
@@ -100,6 +103,7 @@ function applySettings() {
   world.setCosmetic(save.cosmetic);
   world.setMotion(settings.reducedMotion || save.mode === 'focus');
   game.dataset.contrast = settings.contrast;
+  game.dataset.motion = settings.reducedMotion || save.mode === 'focus';
   document.documentElement.dataset.text = settings.textSize;
 }
 
@@ -310,7 +314,15 @@ function startLesson(id) {
 }
 
 function isDraft(draft, lesson) {
-  return Boolean(draft && Number.isInteger(draft.step) && draft.step >= -1 && draft.step < lesson.exercises.length &&
+  const exercise = lesson.exercises[draft?.step];
+  const answer = draft?.answer;
+  const validAnswer = answer === null || answer === undefined || (exercise && (
+    ['blank','fix','output'].includes(exercise.type)
+      ? typeof answer === 'string' || (exercise.type === 'blank' && Array.isArray(answer) && answer.every(item => typeof item === 'string'))
+      : Array.isArray(answer) ? answer.every(item => item === null || Number.isInteger(item))
+        : typeof answer === 'boolean' || Number.isInteger(answer)
+  ));
+  return Boolean(validAnswer && draft && Number.isInteger(draft.step) && draft.step >= -1 && draft.step < lesson.exercises.length &&
     Array.isArray(draft.results) && draft.results.length === Math.max(0, draft.step) &&
     draft.results.every((item, index) => item?.id === lesson.exercises[index].id) &&
     Number.isInteger(draft.hint) && draft.hint >= 0 && draft.hint <= 3 && Number.isSafeInteger(draft.tries));
@@ -440,7 +452,7 @@ function mapMarkup() {
   return `
     <div class="panel-actions map-tools">
       ${objective ? `<button class="button primary" data-checkpoint="${objective.id}">Go to next checkpoint <span aria-hidden="true">→</span></button>` : ''}
-      <button class="button" data-action="toggle-mode">${save.mode === 'explore' ? 'Return to Adventure' : 'Free exploration'}</button>
+      <button class="button" data-action="toggle-mode">${save.mode === 'adventure' ? 'Free exploration' : 'Return to Adventure'}</button>
       <button class="button" data-action="focus">${save.mode === 'focus' ? 'Continue Focus Mode' : 'Focus Mode'}</button>
     </div>
     <div class="campus-sketch" aria-label="Campus overview">${areas.map(area => `<button class="sketch-district"
@@ -747,7 +759,7 @@ game.addEventListener('click', event => {
   if (action === 'interact') world.interact();
   if (action === 'next') nextAction?.();
   if (action === 'toggle-mode') {
-    const mode = save.mode === 'explore' ? 'adventure' : 'explore';
+    const mode = save.mode === 'adventure' ? 'explore' : 'adventure';
     closePanel();
     enter(mode, { restoring: true });
     say(mode === 'explore' ? 'Free exploration · All outdoor regions are open' : 'Adventure mode');
@@ -792,9 +804,13 @@ window.addEventListener('hashchange', () => {
 });
 movementPreference.addEventListener('change', applySettings);
 function markActivity() { activeInputAt = Date.now(); }
-game.addEventListener('pointerdown', markActivity, { passive: true });
+game.addEventListener('pointerdown', () => { markActivity(); audio.unlock(); }, { passive: true });
+game.addEventListener('pointerover', event => {
+  const button = event.target.closest?.('button:not(:disabled)');
+  if (button && !button.contains(event.relatedTarget)) audio.play('hover');
+}, { passive: true });
 game.addEventListener('input', markActivity, { passive: true });
-document.addEventListener('keydown', markActivity, { passive: true });
+document.addEventListener('keydown', () => { markActivity(); audio.unlock(); }, { passive: true });
 window.addEventListener('pagehide', () => { if (playing) { rememberLocation(); persist(); } });
 setInterval(() => {
   const now = Date.now();

@@ -5,6 +5,9 @@ const GRID = 8;
 const MARGIN = 5;
 const REACH = 25;
 const WALK_SPEED = 105;
+const POSE_TIMES = {
+  drink: 2.75, sleep: 8, think: 3.5, receive: 2.25, doorway: .7, challenge: 3.25, celebrate: 1.5,
+};
 const keyDirections = {
   w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0],
   arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0],
@@ -194,9 +197,11 @@ export function createWorld(canvas, {
   const buildings = new Map();
   const treeSprites = new Map();
   const outside = occupancy(WIDTH, HEIGHT, zones.flatMap(zone => zone.solids));
+  let progressKey = '';
+  let accessibleOutside = outside;
   const keys = new Set();
   const startNode = byId.get('w1-01') ?? { x: 57, y: 283 };
-  const player = { x: startNode.x + 4, y: startNode.y + 23, facing: 'east', moving: false, cosmetic: 'classic', celebration: 0 };
+  const player = { x: startNode.x + 4, y: startNode.y + 23, facing: 'east', moving: false, cosmetic: 'classic', pose: null };
   const camera = { x: 0, y: 0 };
   let room = null;
   let mode = 'adventure';
@@ -215,7 +220,29 @@ export function createWorld(canvas, {
   let lastTime = 0;
   let stepClock = 0;
 
-  const currentGrid = () => room?.grid || outside;
+  function outdoorGrid() {
+    const access = zones.map(zone => canVisitWeek(zone.week));
+    const key = access.map(allowed => Number(allowed)).join('');
+    if (progressKey === key) return accessibleOutside;
+    progressKey = key;
+    if (access.every(Boolean)) {
+      accessibleOutside = outside;
+      return outside;
+    }
+    const blocked = outside.blocked.slice();
+    for (const zone of zones) {
+      if (access[zone.week - 1]) continue;
+      const minCol = zone.x / GRID;
+      const maxCol = minCol + AREA_WIDTH / GRID;
+      for (let row = zone.y / GRID; row < (zone.y + AREA_HEIGHT) / GRID; row++) {
+        blocked.fill(1, row * outside.cols + minCol, row * outside.cols + maxCol);
+      }
+    }
+    accessibleOutside = { ...outside, blocked, passable: (x, y) => access[areaAt(x, y).week - 1] && outside.passable(x, y) };
+    return accessibleOutside;
+  }
+
+  const currentGrid = () => room?.grid || outdoorGrid();
   const currentArea = () => room?.area ?? areaAt(player.x, player.y);
   const objects = () => room?.props.objects ?? outdoorObjects;
   const currentObject = () => objects().reduce((near, node) => distance(player, node) < (near ? distance(player, near) : REACH) ? node : near, null);
@@ -238,6 +265,12 @@ export function createWorld(canvas, {
     player.moving = false;
   }
 
+  function pose(name, duration = POSE_TIMES[name]) {
+    if (!Object.hasOwn(POSE_TIMES, name) || !Number.isFinite(duration) || duration <= 0) return false;
+    player.pose = { name, duration, remaining: duration };
+    return true;
+  }
+
   function roomAt(node, floor) {
     const area = areas.find(region => region.id === node.id);
     const props = indoorProps(area, floor);
@@ -248,6 +281,7 @@ export function createWorld(canvas, {
     room = roomAt(node, 0);
     resetMovement();
     Object.assign(player, { x: 224, y: 218, facing: 'north' });
+    pose('doorway');
     snapping = true;
     locationChanged();
   }
@@ -258,6 +292,7 @@ export function createWorld(canvas, {
     room = null;
     resetMovement();
     Object.assign(player, { x: door.x, y: door.y + 17, facing: 'south' });
+    pose('doorway');
     snapping = true;
     locationChanged();
   }
@@ -265,6 +300,7 @@ export function createWorld(canvas, {
   function changeFloor() {
     room = roomAt(room.door, room.props.floor ? 0 : 1);
     Object.assign(player, { x: 380, y: 127, facing: 'south' });
+    pose('doorway');
     locationChanged();
   }
 
@@ -302,11 +338,12 @@ export function createWorld(canvas, {
 
   function placeAt(id) {
     const node = byId.get(id);
-    if (!node) return false;
+    if (!node || !canVisitWeek(node.week)) return false;
     room = null;
     resetMovement();
+    const grid = outdoorGrid();
     const stand = { x: node.x + 4, y: node.y + 24 };
-    const safe = outside.passable(stand.x, stand.y) ? stand : outside.point(nearestCell(node, outside));
+    const safe = grid.passable(stand.x, stand.y) ? stand : grid.point(nearestCell(node, grid));
     Object.assign(player, safe, { facing: 'north' });
     snapping = true;
     locationChanged();
@@ -324,12 +361,12 @@ export function createWorld(canvas, {
     let previousRoom = null;
     if (point.room !== undefined) {
       const node = byId.get(point.room);
-      if (node?.kind !== 'door') return false;
+      if (node?.kind !== 'door' || !canVisitWeek(node.week)) return false;
       const floor = point.floor ?? 0;
       if (![0, 1].includes(floor) || floor === 1 && node.id !== 'jms') return false;
       previousRoom = roomAt(node, floor);
     }
-    if (!(previousRoom?.grid || outside).passable(point.x, point.y)) return false;
+    if (!(previousRoom?.grid || outdoorGrid()).passable(point.x, point.y)) return false;
     room = previousRoom;
     resetMovement();
     Object.assign(player, { x: point.x, y: point.y, facing: 'south' });
@@ -351,8 +388,11 @@ export function createWorld(canvas, {
   }
 
   function update(dt) {
+    if (player.pose) {
+      player.pose.remaining -= dt;
+      if (player.pose.remaining <= 0) player.pose = null;
+    }
     if (!active) return;
-    player.celebration = Math.max(0, player.celebration - dt);
     const from = { x: player.x, y: player.y };
     let [dx, dy] = direction;
     for (const key of keys) {
@@ -384,6 +424,7 @@ export function createWorld(canvas, {
     if (dy && grid.passable(player.x, player.y + dy)) player.y += dy;
     player.moving = distance(player, from) > .1;
     if (player.moving) {
+      if (['drink', 'sleep', 'think'].includes(player.pose?.name)) player.pose = null;
       if (Math.abs(dx) >= Math.abs(dy)) player.facing = dx < 0 ? 'west' : 'east';
       else player.facing = dy < 0 ? 'north' : 'south';
       stepClock -= dt;
@@ -475,7 +516,7 @@ export function createWorld(canvas, {
         }
       }
     }
-    const renderedPlayer = isTitle ? { ...player, x: width < 400 ? 381 : 434, y: 299, facing: 'east', moving: false } : player;
+    const renderedPlayer = isTitle ? { ...player, x: width < 400 ? 381 : 434, y: 299, facing: 'east', moving: false, pose: null } : player;
     actors.push([renderedPlayer.y + .2, () => drawUnicorn(ctx, renderedPlayer, t, reduced, isTitle ? 2 : 1)]);
     actors.sort(([a], [b]) => a - b).forEach(([, draw]) => draw());
     if (nearby && ['door', 'exit', 'npc', 'shop', 'library', 'stairs'].includes(nearby.kind)) {
@@ -542,6 +583,9 @@ export function createWorld(canvas, {
       if (!active) {
         if (room) leave();
         resetMovement();
+      } else if (!canVisitWeek(currentArea().week)) {
+        const open = zones.findLast(zone => canVisitWeek(zone.week));
+        if (open) placeAt(`w${open.week}-01`);
       }
       locationChanged();
     },
@@ -557,7 +601,8 @@ export function createWorld(canvas, {
     getPosition,
     restorePosition,
     placeAt,
-    celebrate() { player.celebration = 1.5; },
+    pose,
+    celebrate() { pose('celebrate'); },
     destroy() {
       running = false;
       cancelAnimationFrame(raf);

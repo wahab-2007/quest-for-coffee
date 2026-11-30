@@ -461,11 +461,78 @@ const forward = [
   '.......zzz..zzz.......',
 ];
 
+const curled = [
+  '........................',
+  '........................',
+  '........................',
+  '.................zz.....',
+  '................zOOz....',
+  '...............zOWOz....',
+  '..............zWWOOzz...',
+  '.............zzOOOWWz...',
+  '...........zzzzzzzzz....',
+  '........zzzzPPWWWz......',
+  '.....zzzzPPPWWWWWCzz....',
+  '...zzzPPWWWCCWWWXCCz....',
+  '..zPpPPWWWCCCCCCCCzz....',
+  '..zPPWWWWWWCCzzzzz......',
+  '...zPWWWWCCCz...........',
+  '...zzWWCCCCz............',
+  '....zzzzzzz.............',
+];
+
+const cup = ['.zzzzzz.', 'zWWWWWWz', 'zWCCCzWz', 'zWCWCzz.', '.zzz....'];
+const bean = ['.zzz..', 'zOOOz.', 'zOWOOz', 'zOOWOz', '.zOOz.', '..zz..'];
+const trophy = ['zOOOzzzOOOz', 'zOzOOOOOzOz', '.zOOOOOOOz.', '..zOWOOOz..', '...zzOzz...', '....zOz....', '..zzOOOzz..'];
+const question = ['.WW.', 'W..W', '..W.', '.W..', '....', '.W..'];
+const smallZ = ['WWW', '..W', '.W.', 'WWW'];
+const sparkle = ['..W..', '..W..', 'WWWWW', '..W..', '..W..'];
+
+function stamp(ctx, sprite, palette, left, top) {
+  for (const [y, row] of sprite.entries()) {
+    for (const [x, pixel] of [...row].entries()) {
+      if (palette[pixel]) box(ctx, palette[pixel], left + x, top + y, 1, 1);
+    }
+  }
+}
+
+function poseDetails(ctx, pose, t, reduced) {
+  const palette = { z: '#4f3526', W: '#fff0bf', O: '#d9954c', C: '#ccb594' };
+  const advance = reduced ? 0 : Math.round(Math.sin(t * 6) * 2);
+  if (pose === 'drink') {
+    stamp(ctx, cup, palette, 9, -12);
+    box(ctx, '#b5d2b8', 12, -15 - advance, 1, 2);
+    box(ctx, '#d9e1b5', 14, -18 + advance, 1, 1);
+  } else if (pose === 'sleep') {
+    stamp(ctx, smallZ, palette, 11, -17 - advance);
+    stamp(ctx, smallZ, palette, 16, -22 - advance);
+  } else if (pose === 'think') {
+    box(ctx, '#45493b', 9, -34, 15, 13);
+    box(ctx, '#eedbb2', 10, -33, 13, 11);
+    box(ctx, '#eedbb2', 11, -21, 2, 3);
+    stamp(ctx, question, { W: '#67543b' }, 14, -30);
+  } else if (pose === 'receive') {
+    stamp(ctx, bean, palette, -3, -32 + advance);
+    stamp(ctx, sparkle, palette, -15, -24 - advance);
+    stamp(ctx, sparkle, palette, 10, -28 + advance);
+  } else if (pose === 'doorway') {
+    for (const [x, y] of [[-14, -4], [11, -8], [-10, -20]]) {
+      box(ctx, '#efbf6a', x, y - advance, 2, 2);
+    }
+  } else if (pose === 'challenge') {
+    stamp(ctx, trophy, palette, -5, -36 + advance);
+    stamp(ctx, sparkle, palette, -14, -27 - advance);
+    stamp(ctx, sparkle, palette, 10, -30 + advance);
+  }
+}
+
 export function drawUnicorn(ctx, player, t, reduced, size = 1) {
-  const { x, y, facing, moving, cosmetic, celebration } = player;
-  const dancing = !reduced && celebration > 0;
+  const { x, y, facing, moving, cosmetic, pose } = player;
+  const poseName = pose?.name;
+  const dancing = !reduced && ['celebrate', 'challenge', 'receive'].includes(poseName);
   const gait = !reduced && moving ? Math.floor(t * 9) % 4 : 0;
-  const bob = dancing ? Math.abs(Math.sin(t * 13)) * 5 : gait % 2;
+  const hopHeight = poseName === 'challenge' ? 8 : poseName === 'receive' ? 3 : 5;
+  const bob = dancing ? Math.abs(Math.sin(t * 13)) * hopHeight : gait % 2;
   box(ctx, '#29372b70', x - 10 * size, y - 1, 21 * size, 4 * size);
   box(ctx, '#29372b60', x - 7 * size, y - 2, 16 * size, 6 * size);
   const coat = { z: '#332e2d', P: '#c594a2', p: '#e8b0b9', W: '#f2e8ce', w: '#e8d9b9', C: '#d9c8a8', X: '#342b27', O: '#e5833f' };
@@ -474,24 +541,29 @@ export function drawUnicorn(ctx, player, t, reduced, size = 1) {
   else if (cosmetic === 'berry') coat.O = '#c76587';
   else if (cosmetic === 'gold') coat.O = '#e2b85d';
   else if (cosmetic === 'reflective') coat.O = '#819da5';
-  const sprite = facing === 'north' || facing === 'south' ? forward : sideIdle;
-  const flip = facing === 'west';
-  const blink = Math.floor(t * 5) % 41 === 0;
+  const direction = poseName === 'drink' || poseName === 'sleep' ? (facing === 'west' ? 'west' : 'east') :
+    ['think', 'receive', 'challenge'].includes(poseName) ? 'south' : facing;
+  const sprite = poseName === 'sleep' ? curled : direction === 'north' || direction === 'south' ? forward : sideIdle;
+  const flip = direction === 'west';
+  const blink = !reduced && Math.floor(t * 5) % 41 === 0;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y - bob));
   ctx.scale(flip ? -size : size, size);
+  if (poseName === 'doorway' && !reduced) ctx.globalAlpha = Math.min(1, .38 + (1 - pose.remaining / pose.duration) * 1.2);
   for (const [row, line] of sprite.entries()) {
     for (const [column, original] of [...line].entries()) {
       let pixel = original;
-      if (pixel === 'X' && (blink || facing === 'north')) pixel = facing === 'north' ? 'P' : 'C';
+      if (pixel === 'X' && (blink || direction === 'north' || poseName === 'sleep')) pixel = direction === 'north' ? 'P' : 'C';
       if (!coat[pixel]) continue;
-      if (facing === 'north' && row > 12 && [9, 10].includes(column) && row < 18) pixel = 'P';
+      if (direction === 'north' && row > 12 && [9, 10].includes(column) && row < 18) pixel = 'P';
       const lift = row > 18 && (gait === 1 && column < 10 || gait === 3 && column >= 10) ? 1 : 0;
-      box(ctx, coat[pixel], column - 10, row - sprite.length - lift, 1, 1);
+      const sip = poseName === 'drink' && column > 11 && row < 12 ? 2 : 0;
+      box(ctx, coat[pixel], column - 10, row - sprite.length - lift + sip, 1, 1);
     }
   }
+  if (poseName) poseDetails(ctx, poseName, t, reduced);
   ctx.restore();
-  if (dancing) {
+  if (dancing && poseName === 'celebrate') {
     for (let i = 0; i < 8; i++) {
       const angle = t * 1.4 + i * Math.PI / 4;
       box(ctx, i % 2 ? '#fff0b9' : '#e1bc6c', x + Math.cos(angle) * 21, y - 14 + Math.sin(angle) * 15, 2, 2);
@@ -501,7 +573,7 @@ export function drawUnicorn(ctx, player, t, reduced, size = 1) {
 
 export function drawNode(ctx, object, status, t, target = false) {
   const { x, y, kind } = object;
-  const complete = ['complete', 'completed', 'opened', 'mastered', 'review'].includes(status);
+  const complete = ['complete', 'completed', 'opened', 'mastered', 'perfect', 'review'].includes(status);
   const available = target || complete || ['available', 'unlocked', 'active', 'current', 'next', 'revision'].includes(status);
   if (kind === 'lesson') {
     const tint = complete ? '#6d9b62' : available ? '#e8bd72' : '#8a826c';

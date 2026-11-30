@@ -33,6 +33,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
     if (!questions[data.step]) { finish(); return; }
 
     const exercise = questions[data.step];
+    ui.sound('question');
     const readout = kind === 'Weekly challenge'
       ? `${total - data.results.filter(item => item.correct).length} / ${total} resolve left`
       : `Question ${data.step + 1} / ${total}`;
@@ -90,6 +91,12 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       ];
       hintText.hidden = data.hint === 0;
       hintText.textContent = data.hint ? hints[data.hint - 1] : '';
+      if (data.hint === 3) {
+        const solution = document.createElement('pre');
+        solution.className = 'q-code';
+        solution.textContent = solutionText(exercise);
+        hintText.append(solution);
+      }
       if (hint) {
         hint.textContent = ['Get hint', 'More guidance', 'Show solution', 'Solution shown'][data.hint];
         hint.disabled = data.hint === 3;
@@ -180,4 +187,14 @@ export function rewardMarkup(summary, earned, nextLabel, reviewRows = '') {
       ${nextLabel ? `<button class="button primary" data-action="next">${escape(nextLabel)} <span aria-hidden="true">→</span></button>` : ''}
       <button class="button" data-action="close">Return to campus</button>
     </div>`;
+}
+
+function solutionText(exercise) {
+  const { answer, options, pairs, type } = exercise;
+  if (type === 'match') return answer.map((index, position) => options[position] + ' → ' + pairs[index]).join('\n');
+  if (Array.isArray(answer) && options) return answer.map(index => options[index]).join(type === 'construct' ? ' ' : '\n');
+  if (Array.isArray(answer)) return answer.map((value, index) => 'Blank ' + (index + 1) + ' · ' + value).join('\n');
+  if (typeof answer === 'number' && options) return options[answer];
+  if (typeof answer === 'boolean') return answer ? 'True' : 'False';
+  return answer || '(no output)';
 }
