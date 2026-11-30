@@ -164,3 +164,16 @@ button,#campus { -webkit-tap-highlight-color:transparent; }
 .reward .tile:last-child .bean { animation:bean-arrival .55s cubic-bezier(.2,.85,.25,1) both; }
 @keyframes bean-arrival { from { opacity:0; transform:translate(-2.2rem,1.3rem) rotate(-135deg) scale(.3); } to { opacity:1; transform:rotate(-40deg) scale(1); } }
 #game[data-motion="true"] * { animation:none!important; transition:none!important; }
+.dpad button::before { content:''; display:block; margin:auto; width:.63rem; height:.63rem; background:var(--ink); clip-path:polygon(50% 6%,100% 84%,0 84%); }
+.dpad button:nth-child(2)::before { transform:rotate(-90deg); }
+.dpad button:nth-child(3)::before { transform:rotate(180deg); }
+.dpad button:nth-child(4)::before { transform:rotate(90deg); }
+.boss-encounter { display:grid; grid-template-columns:3.6rem 1fr; align-items:center; gap:.85rem; padding:.55rem .72rem; border:1px solid #7c7461; background:#293528; }
+.boss-encounter canvas { width:3.38rem; height:3.1875rem; image-rendering:pixelated; }
+.boss-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .65rem; justify-content:space-between; }
+.boss-heading strong { font:700 1.19rem var(--pixel); }
+.boss-heading span,.boss-encounter small { color:var(--muted); }
+.boss-encounter progress { accent-color:#d58b69; }
+.boss-encounter progress::-webkit-progress-value { background:#d58b69; }
+.boss-hit { animation:boss-hit .28s ease-out; }
+@keyframes boss-hit { 30% { transform:translateX(.35rem); filter:brightness(1.14); } 70% { transform:translateX(-.2rem); } }

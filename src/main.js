@@ -354,7 +354,7 @@ function startBoss(id, delayed = false) {
       ? weeks.flatMap((_, i) => [...cumulative(curriculum.inWeek(i + 1), 1), ...sample(curriculum.challengeBank[i + 1], 2)])
       : [...cumulative(curriculum.inWeek(week), 6), ...curriculum.challengeBank[week]];
     activeSession = launchLearning({
-      questions: pool, kind: 'Weekly challenge', title: boss, delayed: exam,
+      questions: pool, kind: final ? 'Final course challenge' : 'Weekly challenge', title: boss, bossId: id, delayed: exam,
       ui: sessionTools({ finish: summary => {
         const reward = completeBoss(save, id, summary);
         const passed = summary.score / summary.total >= .7;

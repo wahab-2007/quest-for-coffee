@@ -60,10 +60,10 @@ export function shell() {
         <div class="world-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><kbd>E</kbd> Interact</span><span><kbd>M</kbd> Map</span></div>
         <button class="button interact" data-action="interact">Interact <kbd>E</kbd></button>
         <div class="dpad" aria-label="Touch movement">
-          <button data-dir="0,-1" aria-label="Move up">▲</button>
-          <button data-dir="-1,0" aria-label="Move left">◀︎</button>
-          <button data-dir="0,1" aria-label="Move down">▼</button>
-          <button data-dir="1,0" aria-label="Move right">▶︎</button>
+          <button data-dir="0,-1" aria-label="Move up"></button>
+          <button data-dir="-1,0" aria-label="Move left"></button>
+          <button data-dir="0,1" aria-label="Move down"></button>
+          <button data-dir="1,0" aria-label="Move right"></button>
         </div>
       </section>
       <dialog id="panel" aria-labelledby="panel-title">

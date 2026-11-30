@@ -1,7 +1,8 @@
 import { createCodeBlock, mountExercise } from '../exercises/index.js';
 import { bean, escape } from './shell.js';
+import { drawBoss } from './boss-art.js';
 
-export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, ui }) {
+export function launchLearning({ lesson, questions, title, kind, bossId, delayed = false, seconds = 0, draft, ui }) {
   const total = questions.length;
   const data = draft ?? { step: lesson ? -1 : 0, results: [], tries: 0, hint: 0, answer: null };
   let mounted;
@@ -34,11 +35,16 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
 
     const exercise = questions[data.step];
     ui.sound('question');
-    const readout = kind === 'Weekly challenge'
-      ? `${total - data.results.filter(item => item.correct).length} / ${total} resolve left`
-      : `Question ${data.step + 1} / ${total}`;
+    const resolve = delayed ? total : total - data.results.filter(item => item.correct).length;
+    const readout = `Question ${data.step + 1} / ${total}`;
     panel.innerHTML = `
-      <div class="study-meter"><progress max="${total}" value="${data.step}" aria-label="Questions completed"></progress><span>${readout}</span></div>
+      ${bossId ? `<div class="boss-encounter">
+        <canvas id="boss-pixel" width="18" height="17" aria-hidden="true"></canvas>
+        <div><div class="boss-heading"><strong>${escape(title)}</strong><span>${readout}</span></div>
+        <progress id="boss-resolve" max="${total}" value="${delayed ? data.step : resolve}" aria-label="${delayed ? 'Questions completed' : 'Boss resolve'}"></progress>
+        <small id="boss-resolve-label">${delayed ? 'Feedback after submission' : resolve + ' / ' + total + ' resolve left'}</small></div>
+      </div>` : `<div class="study-meter"><progress max="${total}" value="${data.step}" aria-label="Questions completed"></progress><span>${readout}</span></div>`}
+
       ${deadline ? '<p id="exam-clock" role="timer"></p>' : ''}
       <div id="exercise-mount"></div>
       <div class="answer-tools">
@@ -48,6 +54,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       </div>
       <div class="hint-text" id="hint-text" hidden></div>`;
 
+    if (bossId) drawBoss(panel.querySelector('#boss-pixel'), bossId);
     const next = panel.querySelector('#next-exercise');
     const mark = panel.querySelector('#bookmark-exercise');
     const hint = panel.querySelector('#hint-step');
@@ -74,7 +81,12 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
           accepted = true;
           data.accepted = true;
           next.disabled = false;
-          ui.sound(kind === 'Weekly challenge' ? 'bossHit' : 'correct');
+          if (bossId) {
+            panel.querySelector('#boss-resolve').value = resolve - 1;
+            panel.querySelector('#boss-resolve-label').textContent = `${resolve - 1} / ${total} resolve left`;
+            panel.querySelector('#boss-pixel').classList.add('boss-hit');
+          }
+          ui.sound(bossId ? 'bossHit' : 'correct');
           next.focus();
         } else {
           ui.sound('incorrect');
