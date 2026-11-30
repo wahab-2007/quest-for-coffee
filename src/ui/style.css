@@ -177,3 +177,13 @@ button,#campus { -webkit-tap-highlight-color:transparent; }
 .boss-encounter progress::-webkit-progress-value { background:#d58b69; }
 .boss-hit { animation:boss-hit .28s ease-out; }
 @keyframes boss-hit { 30% { transform:translateX(.35rem); filter:brightness(1.14); } 70% { transform:translateX(-.2rem); } }
+
+/* Keep the browser cursor on controls and text. The cone is only for the campus. */
+@media (hover: hover) and (pointer: fine) {
+  #game[data-pointer="cone"][data-view="campus"] #campus { cursor:url('../assets/cone-cursor.png') 15 3, auto; }
+}
+.wordmark,.area-card strong,.panel-bar h2,.tile h3,.boss-heading strong { font-family:var(--body); }
+.area-card { max-width:min(21rem,85vw); background:#12241df5; }
+.area-card strong { font-size:1.28rem; line-height:1.13; }
+.area-card small { display:block; margin-top:.25rem; color:#d5ddc6; }
+@media (max-width:760px) { .area-card strong { font-size:1rem; } }

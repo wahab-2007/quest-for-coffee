@@ -8,7 +8,6 @@ import { areas } from './game/campus.js';
 import { cumulative, sample } from './curriculum/model.js';
 import { createWorld } from './game/world.js';
 import { createAudio } from './systems/audio.js';
-import { mountCursor } from './systems/cursor.js';
 import {
   freshSave, loadSave, storeSave, exportSave, importSave, completeLesson, completeBoss,
   claimChest, purchaseCosmetic, recordMistake, reviewExercise, dueReviews, lessonStatus,
@@ -29,7 +28,7 @@ const status = id => save.chests[id] ? 'opened' : lessonStatus(save, id, lessons
 const isAvailable = id => status(id) !== 'locked';
 const finished = id => Boolean(save.lessons[id] || save.bosses[id]);
 const countFinished = () => lessons.filter(item => finished(item.id)).length;
-const settingKeys = ['master', 'music', 'sfx', 'ambience', 'sensitivity'];
+const settingKeys = ['master', 'music', 'sfx', 'ambience'];
 const movementPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const hasProgress = () => Boolean(save.stats.sessions || countFinished() || save.beans || Object.keys(save.drafts).length);
 let save = loadSave();
@@ -48,7 +47,6 @@ let stepsAt = 0;
 let lastAreaKey;
 
 const audio = createAudio(save.settings);
-const cursor = mountCursor(game, save.settings);
 const world = createWorld(canvas, {
   onInteract: interact,
   onArea: (id, name, week) => {
@@ -96,7 +94,7 @@ function say(message) {
 function applySettings() {
   const settings = { ...save.settings, reducedMotion: save.settings.reducedMotion || movementPreference.matches };
   audio.configure(settings);
-  cursor.configure(settings);
+  game.dataset.pointer = settings.pointer;
   world.setWeather(settings.weather);
   audio.setWeather(settings.weather);
   world.setLighting?.(settings.lighting);
@@ -489,7 +487,7 @@ function settingsMarkup() {
     ${range('master','Master volume')}${range('music','Music')}${range('sfx','Sound effects')}${range('ambience','Ambience')}${check('mute','Mute all audio')}
     <button type="button" class="button compact" data-action="sound-test">Play sound sample</button></fieldset>
     <fieldset class="settings-grid"><legend>Display and access</legend>
-    ${check('cursor','Animated RGB cursor')}${check('gesture','Circular cursor gesture')}${range('sensitivity', 'Gesture sensitivity')}
+    ${select('pointer','Campus pointer',[['system','System pointer'],['cone','Traffic cone']])}
     ${check('reducedMotion','Reduce motion')}${check('contrast','Increase contrast')}
     ${select('textSize','Text size',[['normal','Standard'],['large','Large'],['larger','Larger']])}
     ${select('lighting','Lighting',[['cycle','Day and night cycle'],['morning','Morning'],['afternoon','Afternoon'],['sunset','Sunset'],['night','Night']])}
@@ -645,7 +643,7 @@ function progressMarkup() {
 
 function shopMarkup() {
   return `<p class="intro">${bean} ${displayNumber(save.beans)} spendable beans</p><div class="collection-grid">
-    <article class="tile"><h3>Classic Traffic Cone</h3><p>The original orange cone with a white reflective stripe.</p>
+    <article class="tile"><h3>Classic Blue Duck</h3><p>The original blue duck without a hat.</p>
     ${save.cosmetic === 'classic' ? '<small>Equipped</small>' : '<button class="button compact" data-equip="classic">Equip</button>'}</article>
     ${catalog.map(item => {
       const owned = save.inventory.includes(item.id);

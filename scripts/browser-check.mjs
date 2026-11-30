@@ -37,9 +37,10 @@ try {
   await page.goto(url);
   await page.getByRole('heading', { name: 'Quest for Coffee.' }).waitFor();
   await screenshot(page, 'title');
-  await page.screenshot({ path: new URL('unicorn-close-up.png', output).pathname, clip: { x: 850, y: 510, width: 220, height: 190 } });
+  await page.screenshot({ path: new URL('duck-close-up.png', output).pathname, clip: { x: 775, y: 475, width: 200, height: 175 } });
   await button(page, 'New adventure').click();
   await page.getByRole('button', { name: 'Interact' }).waitFor();
+  assert.equal(await page.locator('#campus').evaluate(el => getComputedStyle(el).cursor), 'auto');
   await screenshot(page, 'jms');
   await page.keyboard.down('d');
   await page.waitForTimeout(70);
@@ -89,6 +90,11 @@ try {
   await button(page, 'Close').click();
   await page.keyboard.press('Escape');
   await button(page, 'Settings').click();
+  const pointer = page.getByLabel('Campus pointer');
+  await pointer.selectOption('cone');
+  assert.match(await page.locator('#campus').evaluate(el => getComputedStyle(el).cursor), /^url/);
+  await pointer.selectOption('system');
+  assert.equal(await page.locator('#campus').evaluate(el => getComputedStyle(el).cursor), 'auto');
   const mute = page.getByLabel('Mute all audio');
   await mute.check();
   await page.getByLabel('Lighting').selectOption('night');
@@ -188,6 +194,22 @@ try {
     await screenshot(landmark, filename);
     await landmark.close();
   }
+
+  const interior = await browser.newPage({ viewport: { width: 1173, height: 823 }, deviceScaleFactor: 1.25 });
+  observe(interior, errors);
+  await interior.addInitScript(value => localStorage.setItem('quest-for-coffee.save.v1', JSON.stringify(value)),
+    { ...seeded, location: { room: 'jms', floor: 0, x: 224, y: 224 } });
+  await direct(interior, 'campus');
+  await interior.getByText('James McCune Smith Learning Hub · Interior', { exact: true }).waitFor();
+  const aligned = await interior.locator('#campus').evaluate(canvas => {
+    const ratio = canvas.getBoundingClientRect().width * devicePixelRatio / canvas.width;
+    return Math.abs(ratio - Math.round(ratio)) < .001;
+  });
+  assert.equal(aligned, true, 'world pixels scale by a whole number of physical pixels');
+  await screenshot(interior, 'jms-interior');
+  await interior.keyboard.press('e');
+  await interior.locator('#area-card').getByText('James McCune Smith Learning Hub', { exact: true }).waitFor();
+  await interior.close();
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   observe(mobile, errors);
