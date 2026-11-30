@@ -25,7 +25,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
           `<p><strong>Output</strong></p><pre class="q-code">${escape(lesson.example.output || '(no output)')}</pre>`}
         </details>
         <p class="muted">Source reference · ${escape(lesson.source)}</p>
-        <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span>→</span></button></div>`;
+        <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span aria-hidden="true">→</span></button></div>`;
       panel.querySelector('#worked-code').append(createCodeBlock(lesson.example.code));
       panel.querySelector('#practice').onclick = () => { data.step = 0; ui.save(data); paint(); };
       return;
@@ -43,7 +43,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       <div class="answer-tools">
         ${delayed ? '<button class="button" id="skip-exercise">Skip</button>' : '<button class="button" id="hint-step">Get hint</button>'}
         <button class="button" id="bookmark-exercise" ${delayed ? 'hidden' : ''}>${ui.bookmarked(exercise.id) ? 'Remove bookmark' : 'Bookmark'}</button>
-        <button class="button primary" id="next-exercise" disabled>${data.step === total - 1 ? 'Finish' : 'Continue'} <span>→</span></button>
+        <button class="button primary" id="next-exercise" disabled>${data.step === total - 1 ? 'Finish' : 'Continue'} <span aria-hidden="true">→</span></button>
       </div>
       <div class="hint-text" id="hint-text" hidden></div>`;
 
@@ -177,7 +177,7 @@ export function rewardMarkup(summary, earned, nextLabel, reviewRows = '') {
     </div>
     ${reviewRows}
     <div class="panel-actions">
-      ${nextLabel ? `<button class="button primary" data-action="next">${escape(nextLabel)} <span>→</span></button>` : ''}
+      ${nextLabel ? `<button class="button primary" data-action="next">${escape(nextLabel)} <span aria-hidden="true">→</span></button>` : ''}
       <button class="button" data-action="close">Return to campus</button>
     </div>`;
 }

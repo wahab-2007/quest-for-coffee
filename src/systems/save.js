@@ -11,6 +11,10 @@ const record = value => value && typeof value === 'object' && !Array.isArray(val
 const count = (value, limit = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && value >= 0 ? Math.min(value, limit) : 0;
 const decimal = (value, fallback = 0, max = 1) => Number.isFinite(value) ? Math.max(0, Math.min(max, value)) : fallback;
 const safeIds = value => Array.isArray(value) ? [...new Set(value.filter(safeKey))].slice(0, 1200) : [];
+const safeConcepts = value => Array.isArray(value) ? [...new Set(value
+  .filter(label => typeof label === 'string')
+  .map(label => label.replace(/\s+/g, ' ').trim().slice(0, 160))
+  .filter(Boolean))].slice(0, 30) : [];
 const choose = (value, choices, fallback) => choices.includes(value) ? value : fallback;
 const utcDay = time => new Date(time).toISOString().slice(0, 10);
 
@@ -47,6 +51,7 @@ export function freshSave() {
       reducedMotion: false, contrast: false, textSize: 'normal', weather: 'off', lighting: 'cycle',
     },
     position: 'w1-01',
+    location: undefined,
     mode: 'adventure',
     stats: {
       sessions: 0, studyMs: 0, answers: 0, correct: 0, firstAnswers: 0, firstCorrect: 0,
@@ -86,6 +91,14 @@ function sanitiseScore(value, withLessonDetails = false) {
   return info;
 }
 
+function sanitiseLocation(value) {
+  if (!record(value) || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return undefined;
+  const location = { x: value.x, y: value.y };
+  if (safeKey(value.room)) location.room = value.room;
+  if (value.floor === 0 || value.floor === 1) location.floor = value.floor;
+  return location;
+}
+
 export function importSave(text) {
   if (typeof text !== 'string' || text.length > MAX_SAVE_SIZE) throw new Error('The save file is too large.');
   let raw;
@@ -117,7 +130,7 @@ export function importSave(text) {
     interval: count(value.interval, REVIEW_INTERVALS.at(-1)),
     streak: count(value.streak, 100_000),
     misses: count(value.misses, 100_000),
-    concepts: safeIds(value.concepts).slice(0, 30),
+    concepts: safeConcepts(value.concepts),
   } : undefined);
   save.drafts = sanitiseEntries(raw.drafts, value => record(value) ? sanitiseJson(value) : undefined);
   save.bookmarks = safeIds(raw.bookmarks);
@@ -134,6 +147,7 @@ export function importSave(text) {
   save.settings.weather = choose(raw.settings.weather, ['off', 'auto', 'clear', 'rain', 'wind', 'leaves'], 'off');
   save.settings.lighting = choose(raw.settings.lighting, ['auto', 'cycle', 'morning', 'afternoon', 'day', 'sunset', 'night'], 'cycle');
   save.position = safeKey(raw.position) ? raw.position : save.position;
+  save.location = sanitiseLocation(raw.location);
   save.mode = choose(raw.mode, ['adventure', 'explore', 'focus'], save.mode);
   for (const metric of ['sessions', 'studyMs', 'answers', 'correct', 'firstAnswers', 'firstCorrect', 'debugCorrect', 'reviews', 'streakDays']) {
     save.stats[metric] = count(raw.stats?.[metric]);
@@ -260,7 +274,7 @@ export function recordMistake(save, exerciseId, concepts = [], now = Date.now())
     interval: 0,
     streak: 0,
     misses: (previous?.misses ?? 0) + 1,
-    concepts: safeIds([...(previous?.concepts ?? []), ...[].concat(concepts)]),
+    concepts: safeConcepts([...(previous?.concepts ?? []), ...[].concat(concepts)]),
   };
 }
 

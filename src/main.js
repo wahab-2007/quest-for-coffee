@@ -3,6 +3,8 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import './exercises/exercises.css';
 import './ui/style.css';
 import { curriculum } from './curriculum/index.js';
+import { referenceComparisons } from './curriculum/reference.js';
+import { areas } from './game/campus.js';
 import { cumulative, sample } from './curriculum/model.js';
 import { createWorld } from './game/world.js';
 import { createAudio } from './systems/audio.js';
@@ -32,6 +34,7 @@ const movementPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const hasProgress = () => Boolean(save.stats.sessions || countFinished() || save.beans || Object.keys(save.drafts).length);
 let save = loadSave();
 let currentArea = 'JMS Learning Hub';
+let currentWeek = 1;
 let activePanel = '';
 let activeSession;
 let nextAction;
@@ -39,6 +42,8 @@ let playing = false;
 let toastTimer;
 let storageWarning = false;
 let lastStudyTick = Date.now();
+let activeInputAt = Date.now();
+let movingSinceSave = false;
 let stepsAt = 0;
 let lastAreaKey;
 
@@ -46,8 +51,9 @@ const audio = createAudio(save.settings);
 const cursor = mountCursor(game, save.settings);
 const world = createWorld(canvas, {
   onInteract: interact,
-  onArea: (id, name) => {
+  onArea: (id, name, week) => {
     currentArea = name ?? id;
+    currentWeek = week ?? currentWeek;
     if (playing && id !== lastAreaKey) {
       lastAreaKey = id;
       if (!save.explored.includes(id)) { save.explored.push(id); persist(); }
@@ -56,7 +62,9 @@ const world = createWorld(canvas, {
     updateHud();
   },
   onMove: () => {
-    if (playing && performance.now() - stepsAt > 260) { stepsAt = performance.now(); audio.play('step'); }
+    if (!playing) return;
+    movingSinceSave = true;
+    if (performance.now() - stepsAt > 260) { stepsAt = performance.now(); audio.play('step'); }
   },
   statusFor: status,
   canVisitWeek: week => save.mode === 'explore' || weekUnlocked(save, week),
@@ -149,7 +157,7 @@ function enter(mode = 'adventure', { restoring = false } = {}) {
   game.dataset.view = 'campus';
   find('#title').hidden = true;
   find('#hud').hidden = false;
-  world.placeAt(save.position);
+  if (!world.restorePosition(save.location)) world.placeAt(save.position);
   world.start(mode);
   applySettings();
   updateHud();
@@ -166,7 +174,8 @@ function updateHud() {
   find('#hud-stats').innerHTML = `<span>${bean} <span id="hud-beans">${displayNumber(save.beans)}</span></span>
     <span title="${escape(progress.rank)}">LV ${progress.level}</span>
     <span>${Math.round(100 * countFinished() / Math.max(1, lessons.length))}%</span>`;
-  find('#area-card').innerHTML = `<strong>${escape(currentArea)}</strong><small>${escape(active?.title ?? 'Campus collection')}</small>`;
+  const week = currentWeek;
+  find('#area-card').innerHTML = `<strong>${escape(currentArea)}</strong><small>${week ? 'Week ' + week + ' · ' : ''}${escape(active?.title ?? 'Campus collection')}</small>`;
 }
 
 function nextObjective() {
@@ -180,8 +189,16 @@ function nextObjective() {
   return null;
 }
 
+function rememberLocation() {
+  if (!playing) return;
+  save.location = world.getPosition();
+  movingSinceSave = false;
+}
+
 function showPanel(label, title) {
   if (!panel.open) {
+    rememberLocation();
+    persist();
     world.stop();
     panel.showModal();
     audio.play('menuOpen');
@@ -253,7 +270,7 @@ function interact(kind, id) {
     persist();
     updateHud();
     audio.play('chest');
-    world.celebrate();
+    world.pose?.('receive');
     say(`Campus treasure discovered · +${reward} beans`);
   }
 }
@@ -275,6 +292,7 @@ function startLesson(id) {
   activePanel = 'lesson';
   route('lesson/' + id);
   audio.setScene('lesson');
+  world.pose?.('think');
   const draft = save.drafts[id];
   activeSession = launchLearning({
     lesson, questions: lesson.exercises, kind: `Week ${lesson.week} · Lesson ${Number(id.split('-')[1])}`,
@@ -319,15 +337,17 @@ function startBoss(id, delayed = false) {
     activePanel = 'boss';
     save.position = id;
     audio.setScene(final ? 'final' : 'boss');
-    const pool = final ? weeks.flatMap((_, i) => cumulative(curriculum.inWeek(i + 1), 3)) : cumulative(curriculum.inWeek(week), 10);
+    world.pose?.('challenge');
+    const pool = final
+      ? weeks.flatMap((_, i) => [...cumulative(curriculum.inWeek(i + 1), 1), ...sample(curriculum.challengeBank[i + 1], 2)])
+      : [...cumulative(curriculum.inWeek(week), 6), ...curriculum.challengeBank[week]];
     activeSession = launchLearning({
       questions: pool, kind: 'Weekly challenge', title: boss, delayed: exam,
       ui: sessionTools({ finish: summary => {
         const reward = completeBoss(save, id, summary);
         const passed = summary.score / summary.total >= .7;
         persist();
-        if (passed) audio.play('bossWin');
-        complete(summary, reward, passed ? 'Challenge cleared' : 'Challenge results',
+            complete(summary, reward, passed ? 'Challenge cleared' : 'Challenge results',
           passed ? 'Your reward is in the collection book.' : 'Try the corrections below, then return for another attempt.',
           passed ? nextObjective() : { id, title: 'Retry challenge' }, 'boss');
       } }),
@@ -367,7 +387,7 @@ function complete(summary, reward, title, description, next, label) {
   cleanPanel();
   showPanel('Session results', title);
   updateHud();
-  const missed = summary.results.filter(item => !item.correct).map(item => exerciseIndex.get(item.id)).filter(Boolean);
+  const missed = summary.results.filter(item => !item.correct || item.tries > 1).map(item => exerciseIndex.get(item.id)).filter(Boolean);
   const rows = missed.length ? `<details class="worked-example"><summary>Review ${missed.length} ${missed.length === 1 ? 'question' : 'questions'}</summary>
     ${missed.map(({ exercise, lesson }) => `<article class="tile"><strong>${escape(exercise.prompt)}</strong><p>${escape(exercise.explanation)}</p>
       <small>${escape(lesson.title)} · ${escape(lesson.source)}</small><button class="button compact" data-review="${exercise.id}">Practise this question</button></article>`).join('')}</details>` : '';
@@ -387,7 +407,7 @@ function complete(summary, reward, title, description, next, label) {
   nextAction = next && (() => goTo(next.id, save.mode === 'focus'));
   if (reward) {
     audio.play(label === 'boss' ? 'bossWin' : 'lesson');
-    world.celebrate();
+    world.pose?.(label === 'boss' ? 'celebrate' : 'receive');
     say(`+${reward} coffee beans`);
   }
 }
@@ -419,10 +439,14 @@ function mapMarkup() {
   const objective = nextObjective();
   return `
     <div class="panel-actions map-tools">
-      ${objective ? `<button class="button primary" data-checkpoint="${objective.id}">Go to next checkpoint <span>→</span></button>` : ''}
+      ${objective ? `<button class="button primary" data-checkpoint="${objective.id}">Go to next checkpoint <span aria-hidden="true">→</span></button>` : ''}
       <button class="button" data-action="toggle-mode">${save.mode === 'explore' ? 'Return to Adventure' : 'Free exploration'}</button>
       <button class="button" data-action="focus">${save.mode === 'focus' ? 'Continue Focus Mode' : 'Focus Mode'}</button>
     </div>
+    <div class="campus-sketch" aria-label="Campus overview">${areas.map(area => `<button class="sketch-district"
+      style="grid-column:${area.grid[0] + 1};grid-row:${area.grid[1] + 1}"
+      data-district="${area.id}" ${save.mode !== 'explore' && !weekUnlocked(save, area.week) ? 'disabled' : ''}><small>W${area.week}</small>
+      <span>${escape(area.short)}</span></button>`).join('')}</div>
     <div class="week-list">${weeks.map(([area, title, boss], i) => {
       const week = i + 1;
       const units = curriculum.inWeek(week);
@@ -524,11 +548,17 @@ function bindLibrary() {
   const results = content.querySelector('#reference-results');
   function draw() {
     const terms = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const comparisons = referenceComparisons.filter(item => terms.every(term =>
+      [item.title, item.summary, ...item.rows.flat()].join(' ').toLowerCase().includes(term)));
+    const comparisonMarkup = comparisons.map(item => `<details class="worked-example"><summary>${escape(item.title)}</summary>
+      <p>${escape(item.summary)}</p><div class="table-scroll"><table><thead><tr>${item.headers.map(cell => `<th scope="col">${escape(cell)}</th>`).join('')}</tr></thead>
+      <tbody>${item.rows.map(row => `<tr><th scope="row">${escape(row[0])}</th>${row.slice(1).map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="muted">Related checkpoints · ${item.lessons.map(id => escape(byId.get(id)?.title ?? id)).join(' · ')}</p></details>`).join('');
     const matches = lessons.filter(lesson => {
       const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.steps].join(' ').toLowerCase();
       return terms.every(term => text.includes(term));
     });
-    results.innerHTML = matches.length ? matches.map(lesson =>
+    const lessonMarkup = matches.map(lesson =>
       `<details class="worked-example"><summary>${escape(lesson.title)} · W${lesson.week}</summary>
         <p><strong>${escape(lesson.concepts.join(' · '))}</strong></p>
         ${lesson.steps.map(step => `<p>${escape(step)}</p>`).join('')}
@@ -536,7 +566,8 @@ function bindLibrary() {
         <small class="muted">${escape(lesson.source)}</small>
         <div class="panel-actions"><button class="button compact" data-review="${lesson.exercises[0].id}">Practise</button>
         ${isAvailable(lesson.id) ? `<button class="button compact" data-checkpoint="${lesson.id}">Go to checkpoint</button>` : ''}</div>
-      </details>`).join('') : '<p class="muted">No matching concepts.</p>';
+      </details>`).join('');
+    results.innerHTML = comparisonMarkup + lessonMarkup || '<p class="muted">No matching concepts.</p>';
   }
   input.oninput = draw;
   draw();
@@ -602,6 +633,8 @@ function progressMarkup() {
 
 function shopMarkup() {
   return `<p class="intro">${bean} ${displayNumber(save.beans)} spendable beans</p><div class="collection-grid">
+    <article class="tile"><h3>Classic Traffic Cone</h3><p>The original orange cone with a white reflective stripe.</p>
+    ${save.cosmetic === 'classic' ? '<small>Equipped</small>' : '<button class="button compact" data-equip="classic">Equip</button>'}</article>
     ${catalog.map(item => {
       const owned = save.inventory.includes(item.id);
       const equipped = save.cosmetic === item.id;
@@ -639,7 +672,7 @@ function examMarkup() {
           <option value="0">Untimed</option><option value="600">10 minutes</option><option value="1500">25 minutes</option><option value="2700">45 minutes</option></select></label>
       </div>
       <fieldset class="settings-grid"><legend>Weeks</legend>${weeks.map(([, title], i) => `<label><input type="checkbox" name="week" value="${i+1}" ${i===0 ? 'checked' : ''}> ${i+1} · ${title}</label>`).join('')}</fieldset>
-      <div class="panel-actions"><button class="button primary" type="submit">Start examination <span>→</span></button></div>
+      <div class="panel-actions"><button class="button primary" type="submit">Start examination <span aria-hidden="true">→</span></button></div>
     </form>`;
 }
 
@@ -674,13 +707,17 @@ const pageActions = new Set(['map','pause','revision','library','settings','cred
 game.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
-  const { action, checkpoint, review, equip, purchase } = button.dataset;
-  if (!(action || checkpoint || review || equip || purchase)) return;
+  const { action, checkpoint, review, equip, purchase, district } = button.dataset;
+  if (!(action || checkpoint || review || equip || purchase || district)) return;
   audio.unlock();
   audio.play('press');
   if (checkpoint) goTo(checkpoint, save.mode === 'focus');
   if (review) startReview([review]);
-  if (equip && save.inventory.includes(equip)) {
+  if (district) {
+    closePanel();
+    world.navigate(district);
+  }
+  if (equip && (equip === 'classic' || save.inventory.includes(equip))) {
     save.cosmetic = equip;
     applySettings();
     persist();
@@ -690,6 +727,7 @@ game.addEventListener('click', event => {
     persist();
     open('shop');
     updateHud();
+    world.pose?.('drink');
     audio.play('purchase');
   }
   if (pageActions.has(action)) open(action);
@@ -704,7 +742,7 @@ game.addEventListener('click', event => {
     applySettings();
     enter();
   }
-  if (action === 'title') { closePanel({ resume: false }); route(''); showTitle(); }
+  if (action === 'title') { rememberLocation(); persist(); closePanel({ resume: false }); route(''); showTitle(); }
   if (action === 'close') closePanel();
   if (action === 'interact') world.interact();
   if (action === 'next') nextAction?.();
@@ -725,9 +763,12 @@ game.addEventListener('click', event => {
   if (action === 'mixed-review') startReview(sample(lessons.flatMap(lesson => lesson.exercises), 6).map(item => item.id));
   if (action === 'due-review') startReview(dueReviews(save).slice(0, 8).map(item => item.id));
   if (action === 'weak-review') startReview(Object.entries(save.review).sort((a,b) => b[1].misses - a[1].misses).slice(0,8).map(([id]) => id));
-  if (action === 'export') downloadJson(exportSave(save), 'quest-for-coffee-save.json');
+  if (action === 'export') {
+    rememberLocation();
+    downloadJson(exportSave(save), 'quest-for-coffee-save.json');
+  }
   if (action === 'import') content.querySelector('#save-import')?.click();
-  if (action === 'sound-test') audio.play('brew');
+  if (action === 'sound-test') { world.pose?.('drink'); audio.play('brew'); }
 });
 
 panel.addEventListener('cancel', event => { event.preventDefault(); closePanel(); });
@@ -750,11 +791,16 @@ window.addEventListener('hashchange', () => {
   else showTitle();
 });
 movementPreference.addEventListener('change', applySettings);
+function markActivity() { activeInputAt = Date.now(); }
+game.addEventListener('pointerdown', markActivity, { passive: true });
+game.addEventListener('input', markActivity, { passive: true });
+document.addEventListener('keydown', markActivity, { passive: true });
+window.addEventListener('pagehide', () => { if (playing) { rememberLocation(); persist(); } });
 setInterval(() => {
   const now = Date.now();
-  if (!document.hidden && activeSession) {
-    save.stats.studyMs += Math.min(5000, now - lastStudyTick);
-    persist();
-  }
+  const studying = !document.hidden && activeSession && now - activeInputAt < 90_000;
+  if (studying) save.stats.studyMs += Math.min(5000, now - lastStudyTick);
+  if (movingSinceSave) rememberLocation();
+  if (studying || playing) persist();
   lastStudyTick = now;
 }, 5000);

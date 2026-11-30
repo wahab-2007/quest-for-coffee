@@ -151,3 +151,15 @@ html[data-text="larger"] { font-size:125%; }
   .title-actions { margin-top:1rem; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
+.campus-sketch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:.55rem; gap:.45rem; background:#13251b; border:1px solid #506d53; }
+.sketch-district { display:flex; gap:.38rem; align-items:center; text-align:left; padding:.45rem; min-height:2.7rem; color:var(--ink); background:#294735; border:1px solid #739474; }
+.sketch-district:not(:disabled):hover { background:#3c5941; border-color:var(--gold); }
+.sketch-district small { font:700 .9rem var(--pixel); color:var(--gold); }
+.table-scroll { overflow:auto; }
+.table-scroll table { width:100%; border-collapse:collapse; font-size:.96rem; }
+.table-scroll th,.table-scroll td { border:1px solid #587058; vertical-align:top; text-align:left; padding:.48rem; }
+.table-scroll th { background:#263b2d; }
+@media(max-width:560px) { .sketch-district { align-items:flex-start; flex-direction:column; font-size:.79rem; } }
+button,#campus { -webkit-tap-highlight-color:transparent; }
+.reward .tile:last-child .bean { animation:bean-arrival .55s cubic-bezier(.2,.85,.25,1) both; }
+@keyframes bean-arrival { from { opacity:0; transform:translate(-2.2rem,1.3rem) rotate(-135deg) scale(.3); } to { opacity:1; transform:rotate(-40deg) scale(1); } }

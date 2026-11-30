@@ -53,7 +53,7 @@ export function shell() {
           <nav aria-label="Game views" class="hud-actions">
             <button class="button compact" data-action="map">Map</button>
             <button class="button compact" data-action="revision">Revision</button>
-            <button class="button compact" data-action="pause" aria-label="Pause menu">Ⅱ</button>
+            <button class="button compact" data-action="pause" aria-label="Pause menu">II</button>
           </nav>
         </header>
         <aside class="area-card" id="area-card"></aside>
@@ -61,9 +61,9 @@ export function shell() {
         <button class="button interact" data-action="interact">Interact <kbd>E</kbd></button>
         <div class="dpad" aria-label="Touch movement">
           <button data-dir="0,-1" aria-label="Move up">▲</button>
-          <button data-dir="-1,0" aria-label="Move left">◀</button>
+          <button data-dir="-1,0" aria-label="Move left">◀︎</button>
           <button data-dir="0,1" aria-label="Move down">▼</button>
-          <button data-dir="1,0" aria-label="Move right">▶</button>
+          <button data-dir="1,0" aria-label="Move right">▶︎</button>
         </div>
       </section>
       <dialog id="panel" aria-labelledby="panel-title">

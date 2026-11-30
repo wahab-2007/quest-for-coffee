@@ -85,6 +85,17 @@ test('revision moves between same-day practice and one, three, seven and fourtee
   assert.deepEqual(save.review['w4-02-e3'].concepts, ['recursion', 'scope']);
 });
 
+test('mistakes preserve readable concept labels through review and save export', () => {
+  const save = freshSave();
+  recordMistake(save, 'w8-04-e2', ['Happens-before', 'Event dispatch thread', '  Intrinsic\t locks ', 42], sameDay);
+  recordMistake(save, 'w8-04-e2', ['Event dispatch thread', 'Monitor ownership'], sameDay);
+  const restored = importSave(exportSave(save));
+  const expected = ['Happens-before', 'Event dispatch thread', 'Intrinsic locks', 'Monitor ownership'];
+  assert.deepEqual(dueReviews(restored, sameDay + day)[0].concepts, expected);
+  reviewExercise(restored, 'w8-04-e2', true, sameDay);
+  assert.deepEqual(restored.review['w8-04-e2'].concepts, expected);
+});
+
 test('save round trip retains drafts and settings and sanitises hostile object fields', () => {
   const save = freshSave();
   completeLesson(save, 'w1-01', lesson);
@@ -101,6 +112,19 @@ test('save round trip retains drafts and settings and sanitises hostile object f
   assert.equal({}.polluted, undefined);
   assert.throws(() => importSave('{"version":1}'), /missing valid progress/);
   assert.throws(() => importSave('{"version":2}'), /unsupported/);
+});
+
+test('world location survives export and import with invalid location fields discarded', () => {
+  const save = freshSave();
+  assert.equal(importSave(exportSave(save)).location, undefined);
+  save.location = { x: 0, y: 92.75, room: 'jms', floor: 0 };
+  assert.deepEqual(importSave(exportSave(save)).location, save.location);
+  save.location = { x: 17, y: 4, room: 'library', floor: 1 };
+  assert.deepEqual(importSave(exportSave(save)).location, save.location);
+  save.location = { x: 92, y: 10, room: 'Room name', floor: 2 };
+  assert.deepEqual(importSave(exportSave(save)).location, { x: 92, y: 10 });
+  save.location = { x: Infinity, y: 9 };
+  assert.equal(importSave(exportSave(save)).location, undefined);
 });
 
 test('storage revives the previous valid backup when primary data is corrupted', () => {

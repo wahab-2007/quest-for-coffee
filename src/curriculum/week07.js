@@ -273,7 +273,7 @@ export default [
         "answer": "West",
         "explanation": "The installed model now stores West at index zero.",
         "hint": "The set call replaces the first element.",
-        "code": "model.addElement(\"East\");\nmodel.set(0, \"West\");\nSystem.out.println(list.getModel().getElementAt(0));"
+        "code": "var model = new javax.swing.DefaultListModel<String>();\nmodel.addElement(\"East\");\nvar list = new javax.swing.JList<>(model);\nmodel.set(0, \"West\");\nSystem.out.println(list.getModel().getElementAt(0));"
       },
       {
         "id": "w7-03-e",
@@ -788,7 +788,7 @@ export default [
         "answer": "Latte",
         "explanation": "Removing index zero shifts the following elements left.",
         "hint": "The next element becomes index zero.",
-        "code": "model.addElement(\"Mocha\");\nmodel.addElement(\"Latte\");\nmodel.remove(0);\nSystem.out.println(model.getElementAt(0));"
+        "code": "var model = new javax.swing.DefaultListModel<String>();\nmodel.addElement(\"Mocha\");\nmodel.addElement(\"Latte\");\nmodel.remove(0);\nSystem.out.println(model.getElementAt(0));"
       },
       {
         "id": "w7-08-e",
