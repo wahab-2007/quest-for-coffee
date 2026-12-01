@@ -133,7 +133,6 @@ function updateHud() {
   });
   find('#route-panel').innerHTML = `
     <div class="district-header">
-      <div class="district-meta"><span>Week ${selectedWeek} of 9</span><span>${complete} / ${units.length} lessons</span></div>
       <h2 id="checklist-title">Checkpoint list</h2>
       <progress value="${complete}" max="${units.length}" aria-label="Week lessons completed"></progress>
     </div>
@@ -345,17 +344,19 @@ function goTo(id) {
   else startBoss(id);
 }
 
-function labelFor(id) {
-  return ({ locked: 'Locked', available: 'Available', completed: 'Complete', perfect: 'Mastered', revision: 'Review due' })[status(id)] ?? 'Available';
+function labelFor(state) {
+  return ({ locked: 'Locked', available: 'Available', completed: 'Complete', perfect: 'Mastered', revision: 'Review due' })[state] ?? 'Available';
 }
 
 function checkpoint(id, name, position) {
   const number = String(position).padStart(typeof position === 'number' ? 2 : 1, '0');
-  return { id, name, number, status: labelFor(id), state: status(id), locked: !isAvailable(id), complete: finished(id) };
+  const state = status(id);
+  return { id, name, number, status: labelFor(state), state, locked: state === 'locked', complete: finished(id) };
 }
 
 function checkpointRow(gate) {
-  return `<button class="lesson-row" type="button" data-checkpoint="${gate.id}" ${gate.locked ? 'disabled' : ''}>
+  return `<button class="lesson-row" type="button" data-checkpoint="${gate.id}"
+    ${gate.active ? 'aria-current="step"' : ''} ${gate.locked ? 'disabled' : ''}>
     <span class="lesson-number" aria-hidden="true">${gate.number}</span><strong>${escape(gate.name)}</strong>
     <span class="lesson-status" data-state="${gate.state}">${gate.status}</span></button>`;
 }
@@ -423,7 +424,7 @@ function resetMarkup() {
 function creditsMarkup() {
   return `<p class="intro">Quest for Coffee is an independent study game set on a fictionalised Gilmorehill campus.</p>
     <div class="tile"><h3>Course material</h3><p>University of Glasgow IOOP2, COMPSCI 2001, Weeks 1–9. The game uses original learning activities and practice exams.</p></div>
-    <div class="tile"><h3>Art and sound</h3><p>Original campus illustrations and synthesised Web Audio. Atkinson Hyperlegible Next is released under the SIL Open Font License.</p></div>`;
+    <div class="tile"><h3>Art and sound</h3><p>Original pixel-art trails and synthesised Web Audio. Atkinson Hyperlegible Next is released under the SIL Open Font License.</p></div>`;
 }
 
 function libraryMarkup() {

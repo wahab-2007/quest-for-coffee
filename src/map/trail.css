@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: .42rem;
-  max-width: 39rem;
+  max-width: 35rem;
   margin-bottom: .85rem;
 }
 
@@ -23,7 +23,7 @@
 
 .trail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(18rem, 1fr);
   align-items: start;
   gap: 1rem;
 }
@@ -73,7 +73,7 @@
   display: grid;
   place-items: center;
   width: max(2.65rem, 12%);
-  max-width: 4rem;
+  max-width: 3.5rem;
   aspect-ratio: 1;
   border: 0;
   padding: .15rem;
@@ -99,7 +99,28 @@
 .map-stop:enabled:hover .map-pin { border-color: var(--focus); background: #213b58; }
 .map-stop[data-state="locked"] .map-pin { color: #bec9d0; background: #263944; border-color: #526571; box-shadow: 0 3px #101c24; }
 .map-stop[data-state="current"] .map-pin { border-color: #79c0ff; background: #17345a; box-shadow: 0 3px #10243e, inset 0 0 0 2px #285789, 0 0 0 2px #132339; }
+.map-stop[data-state="locked"] .map-pin::after {
+  content: '';
+  position: absolute;
+  top: .23rem;
+  right: .25rem;
+  width: .38rem;
+  height: .43rem;
+  border: 1px solid #8497a6;
+  border-bottom-width: .16rem;
+  border-radius: .18rem .18rem .04rem .04rem;
+}
+
+.map-stop[data-kind="assessment"] .map-pin { border-style: double; border-width: 3px; }
 .map-stop[data-state="complete"] .map-pin { color: #a4f0ae; border-color: #50a86b; background: #173a2c; box-shadow: 0 3px #0d271c, inset 0 0 0 2px #244b39; }
+
+.map-stop[data-state="complete"] .map-pin::after {
+  content: '✓';
+  position: absolute;
+  top: .09rem;
+  right: .15rem;
+  font-size: .62rem;
+}
 
 .map-caption {
   position: absolute;
@@ -129,7 +150,6 @@
 
 .route-panel { display: flex; flex-direction: column; }
 .district-header { padding: .85rem .9rem .65rem; }
-.district-meta { display: flex; justify-content: space-between; gap: .35rem; color: var(--muted); font-size: .83rem; }
 .district-header h2 { font-size: 1.32rem; margin: .3rem 0 .65rem; }
 
 @media (max-width: 740px) {
@@ -138,7 +158,7 @@
 }
 
 @media (max-width: 420px) {
-  .trail-banner { column-gap: .5rem; }
-  .trail-week { grid-row: span 2; }
-  .trail-count { grid-column: 2; }
+  .trail-banner { min-height: 3.8rem; column-gap: .5rem; }
+  .trail-week { min-width: 2.15rem; min-height: 2.15rem; }
+  .trail-topic > span, .trail-count { font-size: .72rem; }
 }

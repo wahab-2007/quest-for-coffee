@@ -35,6 +35,7 @@ function gateMarkup(gate, index) {
   const state = gate.active ? 'current' : gate.complete ? 'complete' : gate.locked ? 'locked' : 'open';
   return `
     <button class="map-stop" type="button" data-checkpoint="${gate.id}" data-state="${state}"
+      data-kind="${gate.id.startsWith('w') ? 'lesson' : 'assessment'}"
       style="--map-x:${x / trailSize.width * 100}%; --map-y:${y / trailSize.height * 100}%"
       aria-label="${escape(gate.name)} · ${escape(gate.status)}" title="${escape(gate.name)}"
       ${gate.active ? 'aria-current="step"' : ''} ${gate.locked ? 'disabled' : ''}>
