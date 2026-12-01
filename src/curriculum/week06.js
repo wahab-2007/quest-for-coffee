@@ -222,17 +222,17 @@ export default [
       'An absolute path starts at a filesystem root. Relative paths are interpreted with reference to another path or to the process’s working directory. Directory separators vary by platform.',
       'getFileName() returns the final name component and getParent() returns the path above it, when there is one. getName(index) counts names from zero and does not count the root.',
     ],
-    program(`        Path log = Path.of("campus", "till", "orders.txt");
+    program(`        Path log = Path.of("orbit", "till", "orders.txt");
         System.out.println(log.isAbsolute());
         System.out.println(log.getNameCount());
         System.out.println(log.getFileName());`, 'false\n3\norders.txt', 'Path.of constructs the relative name without touching the filesystem.', { imports: 'import java.nio.file.Path;' }),
     [
       blank('Return the final name component.', 'System.out.println(log.____());', 'getFileName', 'getFileName returns the final name such as orders.txt.', 'The method name distinguishes the last entry from its containing path.'),
-      output('Path log = Path.of("campus", "till", "orders.txt");\nSystem.out.println(log.getName(1));\nSystem.out.println(log.isAbsolute());', 'till\nfalse', 'The second component is till and the path has no root.', 'Indexes start at zero.'),
-      select('For this relative path, what does log.getRoot() return?', ['"campus"', 'The working directory', 'null', '"orders.txt"'], 2, 'This path is relative and has no root component.', 'The first named directory is not necessarily a filesystem root.'),
+      output('Path log = Path.of("orbit", "till", "orders.txt");\nSystem.out.println(log.getName(1));\nSystem.out.println(log.isAbsolute());', 'till\nfalse', 'The second component is till and the path has no root.', 'Indexes start at zero.'),
+      select('For this relative path, what does log.getRoot() return?', ['"orbit"', 'The working directory', 'null', '"orders.txt"'], 2, 'This path is relative and has no root component.', 'The first named directory is not necessarily a filesystem root.'),
       truth('Constructing Path.of("future.txt") creates the file if it is absent.', false, 'Path construction describes a location. Files.createFile and writing methods can change the filesystem.', 'Identify whether there is any Files I/O call.'),
-      select('Which Path expression gives the directory immediately containing orders.txt in the example?', ['log.getRoot()', 'log.getParent()', 'log.getNameCount()', 'log.getFileName()'], 1, 'getParent removes the last component and returns the remaining path.', 'The parent here includes campus and till.'),
-      select('You want a path for campus/till/orders.txt without hard-coded separators. What works?', ['Path.of("campus", "till", "orders.txt")', 'Path.of("campustillorders.txt")', 'Path.of("campus/till") + "orders.txt"', 'Path.of("campus").getFileName()'], 0, 'Path.of joins the supplied name components using the platform’s provider.', 'Pass the three names as separate parameters.', 'scenario'),
+      select('Which Path expression gives the directory immediately containing orders.txt in the example?', ['log.getRoot()', 'log.getParent()', 'log.getNameCount()', 'log.getFileName()'], 1, 'getParent removes the last component and returns the remaining path.', 'The parent here includes orbit and till.'),
+      select('You want a path for orbit/till/orders.txt without hard-coded separators. What works?', ['Path.of("orbit", "till", "orders.txt")', 'Path.of("orbittillorders.txt")', 'Path.of("orbit/till") + "orders.txt"', 'Path.of("orbit").getFileName()'], 0, 'Path.of joins the supplied name components using the platform’s provider.', 'Pass the three names as separate parameters.', 'scenario'),
     ]),
   lesson(10, 'Resolve the path you intend', ['resolve', 'normalize', 'toAbsolutePath', 'toRealPath', 'file identity'], files, '298–301',
     'Distinguish syntactic path operations from filesystem lookups.',
@@ -241,14 +241,14 @@ export default [
       'toAbsolutePath normally relates a relative path to the working directory. toRealPath accesses the filesystem and resolves links by default, so it requires an existing location and can throw IOException.',
       'Files.exists and Files.isReadable inspect filesystem conditions that may change between the test and actual use. Files.isSameFile can detect two different paths that point to the same underlying file.',
     ],
-    program(`        Path here = Path.of("campus");
+    program(`        Path here = Path.of("orbit");
         Path route = here.resolve(Path.of("library", "..", "till"));
         Path normal = route.normalize();
         System.out.println(normal.getNameCount());
-        System.out.println(normal.getFileName());`, '2\ntill', 'The library component and the following .. cancel syntactically, leaving campus and till.', { imports: 'import java.nio.file.Path;' }),
+        System.out.println(normal.getFileName());`, '2\ntill', 'The library component and the following .. cancel syntactically, leaving orbit and till.', { imports: 'import java.nio.file.Path;' }),
     [
       blank('Remove redundant path components without looking up files.', 'Path normal = route.____();', 'normalize', 'normalize simplifies the path as a sequence of names.', 'It operates on the path itself.'),
-      output('Path here = Path.of("campus");\nPath route = here.resolve(Path.of("library", "..", "till"));\nSystem.out.println(route.normalize().getFileName());', 'till', 'The final normalised name remains till after the redundant components are removed.', 'Apply each path operation in order.'),
+      output('Path here = Path.of("orbit");\nPath route = here.resolve(Path.of("library", "..", "till"));\nSystem.out.println(route.normalize().getFileName());', 'till', 'The final normalised name remains till after the redundant components are removed.', 'Apply each path operation in order.'),
       select('Which operation requires an existing path and follows symbolic links by default?', ['normalize()', 'toRealPath()', 'toAbsolutePath()', 'getName(0)'], 1, 'toRealPath asks the filesystem to locate and canonicalise the actual entry.', 'Look for the operation that resolves real filesystem names.'),
       truth('A successful Files.exists check guarantees that a later read will succeed.', false, 'The file may be removed or permissions may change after the check. The read still needs failure handling.', 'Existence is a snapshot in time.'),
       select('What does base.resolve(child) produce if child is already absolute?', ['base followed by child', 'The absolute child path', 'A permanently invalid relative path', 'A file copy'], 1, 'An absolute child already supplies its own root and location.', 'Ask which path can stand on its own.'),

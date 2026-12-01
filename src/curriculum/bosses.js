@@ -73,13 +73,13 @@ static void inspect(Route route, int counter) {
     [7, output(program(`Pass pass = new VisitorPass();
 System.out.println(pass.getClass().getSimpleName());
 System.out.println(pass.label + ":" + pass.access());`, `static class Pass {
-    String label = "Campus";
+    String label = "Orbit";
     String access() { return label; }
 }
 static class VisitorPass extends Pass {
     String label = "Guest";
     @Override String access() { return super.access() + "/" + label; }
-}`), 'VisitorPass\nCampus:Campus/Guest', 'Trace the field access from the declared type and the method call from the actual object.',
+}`), 'VisitorPass\nOrbit:Orbit/Guest', 'Trace the field access from the declared type and the method call from the actual object.',
     'The object is a VisitorPass. The Pass-typed field access selects Pass.label. Dynamic dispatch runs VisitorPass.access, whose explicit super call executes Pass.access before appending Guest.',
     'The desk prints the class name and a combined access label. Supply both lines in order.')],
     [6, choose('A check-in variable of declared type Ticket may hold an ordinary Ticket or a ReservedTicket. Only ReservedTicket defines seatNumber(). How can the desk report a seat when one exists?',
@@ -146,7 +146,7 @@ class StudyGate extends Gate {
     [10, blank('Resolve the two defaults by reusing Signboard’s existing description.',
       `interface Signboard { default String describe() { return "Board"; } }
 interface MapPoint { default String describe() { return "Pin"; } }
-class CampusStop implements Signboard, MapPoint {
+class OrbitStop implements Signboard, MapPoint {
     @Override public String describe() { return ____; }
 }`, 'Signboard.super.describe()',
       'Be explicit about which directly implemented interface supplies the default.',
@@ -169,9 +169,9 @@ System.out.println(rooms[1] + ":" + desk.size() + ":" + archive);`),
       'Predict the room label, desk length and archive written by the last line.')],
   ],
   6: [
-    [8, choose('A room booking keys a map by building name and room number. These fields are used by equals and hashCode. A room’s display label can change. What preserves lookup across label edits?',
-      ['Include the display label in hashCode but ignore it in equals', 'Use final building and room identity fields and exclude the mutable display label from both methods',
-        'Use the display label as the only hash input', 'Recalculate the key’s building and room identity whenever the label changes'],
+    [8, choose('An observations index keys a map by instrument ID and sequence number. These fields are used by equals and hashCode. An observation’s display label can change. What preserves lookup across label edits?',
+      ['Include the display label in hashCode but ignore it in equals', 'Use final instrument and sequence identity fields and exclude the mutable display label from both methods',
+        'Use the display label as the only hash input', 'Recalculate the key’s instrument and sequence identity whenever the label changes'],
       1, 'Choose information that holds its meaning for the entire time the key is in the map.',
       'Hash-based lookup needs stable equality fields. The display label can change independently without altering equality or the hash.', { type: 'scenario' })],
     [5, output(program(`try {
@@ -185,12 +185,12 @@ System.out.println(rooms[1] + ":" + desk.size() + ":" + archive);`),
 System.out.println("next");`), 'bad code\nlog\nnext', 'Identify the first statement that throws, then follow catch and finally.',
     'Parsing throws before open is printed. The matching handler emits bad code, finally writes log, and execution resumes with next.',
     'The desk received a mistyped room code. Which messages does its log print, and in what order?')],
-    [10, output(program(`var base = java.nio.file.Path.of("campus", "library");
+    [10, output(program(`var base = java.nio.file.Path.of("orbit", "library");
 var request = java.nio.file.Path.of("maps", "..", "rooms.csv");
 var result = base.resolve(request).normalize();
 System.out.println(result.getNameCount() + ":" + result.getFileName());`), '3:rooms.csv',
       'First append the relative path, then cancel the segment immediately before the parent marker.',
-      'Normalisation cancels maps and its following parent marker. The remaining names are campus, library, and rooms.csv. No filesystem lookup occurs.',
+      'Normalisation cancels maps and its following parent marker. The remaining names are orbit, library, and rooms.csv. No filesystem lookup occurs.',
       'What path component count and file name does the archive log after resolving the request?')],
     [12, question('bug', 'A method opens a BufferedReader, reads its first line, and calls close() on the next statement. Which change closes the reader even when readLine() throws?',
       0, 'Look for a construct that owns resource cleanup across normal and exceptional paths.',

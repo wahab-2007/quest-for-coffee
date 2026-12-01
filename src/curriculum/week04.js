@@ -23,10 +23,10 @@ const cleanTwo = '4_6_cleanCodeB..pptx';
 const source = (file, pages) => `${file} · combined slides ${pages}`;
 
 export default [
-  lesson(1, 'Give every drink a contract', ['abstract classes', 'abstract methods', 'overriding'], source(abstract, '122–126'),
+  lesson(1, 'Abstract classes and methods', ['abstract classes', 'abstract methods', 'overriding'], source(abstract, '122–126'),
     'Declare an abstract operation and call a concrete implementation through its base type.',
     [
-      'A campus till must be able to ask every drink for its price. Each drink computes its own price, so the shared class can require the operation and leave its implementation to subclasses.',
+      'A checkout system must be able to ask every drink for its price. Each drink computes its own price, so the shared class can require the operation and leave its implementation to subclasses.',
       'Declare a method with abstract and end the declaration with a semicolon. A concrete subclass uses the same signature and supplies a body. The compiler checks the signature when it sees @Override.',
       'A variable can have an abstract class type and hold a concrete object. Calling the declared operation chooses the override at runtime. An expression such as new Drink() fails because the class is abstract.',
     ],
@@ -47,7 +47,7 @@ export default [
       truth('An abstract method can supply an ordinary method body in the same declaration.', false, 'Write an abstract method declaration with a semicolon in place of the body.', 'The subclass supplies the missing operation.'),
       choice('You add a concrete Tea subclass with no price() method. Where is the first problem detected?', ['When the compiler checks Tea', 'At the checkout invocation only', 'When loading a receipt', 'When the first Tea is compared to Cocoa'], 0, 'Every concrete subclass must have a concrete implementation of its inherited abstract obligations.', 'Ask whether Tea is ready to instantiate.', 'bug', { code: 'class Tea extends Drink {}' }),
     ]),
-  lesson(2, 'Reuse the brewing setup', ['base constructors', 'concrete methods', 'abstract subclasses'], source(abstract, '124–126'),
+  lesson(2, 'Shared constructors and methods', ['base constructors', 'concrete methods', 'abstract subclasses'], source(abstract, '124–126'),
     'Use constructors and concrete methods in an abstract base and recognise an incomplete subclass.',
     [
       'An abstract class can keep shared state and initialise it in a constructor. Creating a concrete subclass first runs the chosen superclass constructor as part of building the same object.',
@@ -261,7 +261,7 @@ export default [
       choice('Which method name best describes a boolean enquiry about an empty jar?', ['action', 'get', 'BeanJarEmpty', 'isEmpty'], 3, 'isEmpty clearly reads as a yes-or-no query.', 'Try reading the method name as a question.'),
       blank('Limit direct access to the fields of BeanJar itself.', '____ int beans;', 'private', 'private fields let the class own updates and validation.', 'Choose the narrowest member access modifier.'),
       output('BeanJar jar = new BeanJar();\njar.addBeans(3);\njar.addBeans(2);\nSystem.out.println(jar.beanCount());', '5', 'Each action increases the same jar field and the query reads it.', 'Follow the state across both actions.'),
-      choice('Which declarations match the stated Java naming conventions?', ['class CoffeeTicket', 'package campus.coffee', 'final int MAX_BEANS = 12', 'void PrintReceipt()'], [0, 1, 2], 'Type, package and constant names follow different conventions. A method name should start lowercase.', 'Check the category of each name.', 'multi', { feedback: ["Types start uppercase and use PascalCase.", "Java package components conventionally use lowercase.", "A named constant conventionally uses upper case and underscores.", "Java methods conventionally start lowercase."] }),
+      choice('Which declarations match the stated Java naming conventions?', ['class CoffeeTicket', 'package orbit.coffee', 'final int MAX_BEANS = 12', 'void PrintReceipt()'], [0, 1, 2], 'Type, package and constant names follow different conventions. A method name should start lowercase.', 'Check the category of each name.', 'multi', { feedback: ["Types start uppercase and use PascalCase.", "Java package components conventionally use lowercase.", "A named constant conventionally uses upper case and underscores.", "Java methods conventionally start lowercase."] }),
       truth('A method with more than five locals breaks a Java language rule.', false, 'A large set of locals may merit refactoring, but the number is a design heuristic.', 'Distinguish code readability guidance from compiler rules.'),
       choice('Which split best separates a query from an action?', ['count() and deposit(int)', 'doStuff() and runThing()', 'checkAndReplaceWithoutAsking()', 'getCountByErasingAllBeans()'], 0, 'The query can be called without mutating state, while deposit communicates a change.', 'Pick names that tell the caller whether the jar changes.', 'scenario'),
     ]),

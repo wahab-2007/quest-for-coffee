@@ -2,7 +2,7 @@ import { program, example, question, choose, multi, blank, output, truth, sequen
 
 export default makeWeek(3, [
   [
-    'An espresso is a drink', ['Inheritance', 'Subtype relationships', 'Substitutability'],
+    'Inheritance and subtypes', ['Inheritance', 'Subtype relationships', 'Substitutability'],
     '3_1_inheritance.pptx · combined pp. 100–103',
     'Choose inheritance for an is-a relationship whose subtype can fulfil the base contract.',
     [
@@ -224,9 +224,9 @@ export default makeWeek(3, [
       'The receiver remains the current object. A superclass method can still read its state and can call other instance methods that dispatch normally.',
       'Calling this.method from within the same overriding method can call the override again. Use super when the goal is to extend the parent’s action.',
     ],
-    example(program('Notice notice = new CampusNotice();\nSystem.out.println(notice.label());',
-      'static class Notice { String label() { return "Notice"; } }\n\nstatic class CampusNotice extends Notice {\n    @Override String label() { return super.label() + " · West Gate"; }\n}'),
-      'Notice · West Gate', 'The superclass contributes a standard label, then the override appends the location.'),
+    example(program('Notice notice = new OrbitNotice();\nSystem.out.println(notice.label());',
+      'static class Notice { String label() { return "Notice"; } }\n\nstatic class OrbitNotice extends Notice {\n    @Override String label() { return super.label() + " · Channel 4"; }\n}'),
+      'Notice · Channel 4', 'The superclass contributes a standard label, then the override appends the location.'),
     [
       blank('Preserve the ancestor’s heading before appending the current label.', 'String title() { return ____.title() + " / Cafe"; }',
         'super', 'Select the parent implementation with the special qualifier.',
@@ -370,7 +370,7 @@ export default makeWeek(3, [
       'Package-level access alone stops at the declaring package. Private state is reached through an intentionally exposed superclass method, such as a protected getter.',
     ],
     example(program('Archive archive = new Archive();\nSystem.out.println(archive.readBanner());',
-      'static class Building {\n    private String sign = "Archive Hall";\n    protected String signText() { return sign; }\n}\n\nstatic class Archive extends Building {\n    String readBanner() { return signText(); }\n}'), 'Archive Hall',
+      'static class Signal {\n    private String sign = "Archive channel";\n    protected String signText() { return sign; }\n}\n\nstatic class Archive extends Signal {\n    String readBanner() { return signText(); }\n}'), 'Archive channel',
       'The subclass uses the protected method, while the superclass remains responsible for its private data.'),
     [
       choose('Which situation permits a protected field read through an arbitrary Parent reference?',

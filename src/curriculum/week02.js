@@ -2,7 +2,7 @@ import { program, example, question, choose, multi, blank, output, truth, sequen
 
 export default makeWeek(2, [
   [
-    'Draw the two kinds of slot', ['Primitive slots', 'Reference slots', 'Reference types'],
+    'Primitives and references', ['Primitive slots', 'Reference slots', 'Reference types'],
     '2_1_non-primitive-types.pptx · combined pp. 64–71',
     'Tell whether a variable contains a primitive value or a reference.',
     [
@@ -125,7 +125,7 @@ export default makeWeek(2, [
     ],
   ],
   [
-    'A method borrows the route', ['Pass by value', 'Parameter reassignment', 'Shared mutation'],
+    'Pass by value', ['Pass by value', 'Parameter reassignment', 'Shared mutation'],
     '2_1_non-primitive-types.pptx · combined pp. 72–76',
     'Trace the two reference slots created when an array argument is passed.',
     [
@@ -157,7 +157,7 @@ export default makeWeek(2, [
     ],
   ],
   [
-    'Blueprints for brewers', ['Classes', 'Instances', 'Abstraction'],
+    'Classes and instances', ['Classes', 'Instances', 'Abstraction'],
     '2_2_objects.pptx · combined pp. 77–84',
     'Identify a class, its fields and methods, and the separate objects it describes.',
     [
@@ -222,7 +222,7 @@ export default makeWeek(2, [
     ],
   ],
   [
-    'Build a particular brewer', ['Constructors', 'new', 'this'],
+    'Constructors and this', ['Constructors', 'new', 'this'],
     '2_2_objects.pptx · combined pp. 82–89',
     'Write a constructor that establishes the initial state of a new object.',
     [
@@ -255,7 +255,7 @@ export default makeWeek(2, [
     ],
   ],
   [
-    'Keep the counter honest', ['Encapsulation', 'Invariants', 'Getters and setters'],
+    'Encapsulation and invariants', ['Encapsulation', 'Invariants', 'Getters and setters'],
     '2_2_objects.pptx and 2_3_visibility-static.pptx · combined pp. 81, 90–94',
     'Use a private field and a public operation that preserves a state rule.',
     [
@@ -321,7 +321,7 @@ export default makeWeek(2, [
     ],
   ],
   [
-    'Who can open this door?', ['Visibility', 'Package access', 'Protected access'],
+    'Access modifiers', ['Visibility', 'Package access', 'Protected access'],
     '2_3_visibility-static.pptx · combined pp. 90–94',
     'Decide whether a caller can reach a member based on its access level.',
     [
@@ -346,7 +346,7 @@ export default makeWeek(2, [
         'private is the narrowest, omission gives package access, protected adds qualifying subclass access, and public allows every caller of the accessible type.',
         { options: ['private', 'No modifier', 'protected', 'public'],
           pairs: ['Same package', 'Any caller of the accessible type', 'Same package and qualifying subclasses', 'The declaring class and its nest'] }),
-      truth('A class in campus.library.catalogue automatically has package access to declarations in campus.library.', false,
+      truth('A class in orbit.library.catalogue automatically has package access to declarations in orbit.library.', false,
         'Compare the complete package names.',
         'A subpackage is a different package for access checks.'),
       question('scenario', 'Classes in the same package need a shared testing helper. External callers do not. Which access fits?', 0,
@@ -360,7 +360,7 @@ export default makeWeek(2, [
     ],
   ],
   [
-    'Make one count for everyone', ['Static fields', 'Instance IDs', 'Static methods', 'PrintStream'],
+    'Static fields and methods', ['Static fields', 'Instance IDs', 'Static methods', 'PrintStream'],
     '2_3_visibility-static.pptx · combined pp. 95–99',
     'Distinguish per-object fields from members shared by the class.',
     [

@@ -32,33 +32,33 @@ export default [
     program(`        int cups = 2;
         System.out.println("Order: " + cups);`, 'Order: 2', 'Save this file as Main.java. Compile with javac --release 17 -d out src/Main.java and run java -cp out Main from the project root.'),
     [
-      select('Where should src/campus/till/Main.java sit relative to the source root?', ['campus/till/Main.java', 'src/campus/till/Main.java', 'out/Main.class', 'campus/Main.java'], 0, 'The src directory is the root, so the path remaining under it is campus/till/Main.java.', 'Remove the source root prefix.'),
+      select('Where should src/orbit/till/Main.java sit relative to the source root?', ['orbit/till/Main.java', 'src/orbit/till/Main.java', 'out/Main.class', 'orbit/Main.java'], 0, 'The src directory is the root, so the path remaining under it is orbit/till/Main.java.', 'Remove the source root prefix.'),
       blank('Select the output directory when compiling the source file.', 'javac --release 17 ____ out src/Main.java', '-d', 'The javac -d option names the directory for generated class files.', 'Think destination.'),
       output('int cups = 2;\nSystem.out.println("Order: " + cups);', 'Order: 2', 'The integer is converted to text during String concatenation.', 'Read the prefix including the space after the colon.'),
       select('Which review message gives the author a reproducible finding?', ['Fix all the code', 'With zero cups, run checkout(); it prints a negative fee but the specification requires zero', 'I prefer another IDE', 'This file seems long'], 1, 'The review names an input, a test action, the observed result and the expected result.', 'Imagine opening a clean copy of the project to reproduce the issue.', 'scenario'),
       truth('A successful run of an old Main.class proves that current Main.java compiles.', false, 'The class file can come from a previous successful compile and contain older code.', 'The Java launcher can run a class file without reading its matching source.'),
       select('Order a clean build of a source-only project.', ['Run Main from the output directory on the classpath', 'Find the source root and correct JDK', 'Compile source files into a clean output directory'], [1, 2, 0], 'Find the inputs first, then compile them and run the generated class.', 'The launcher needs the product of compilation.', 'order'),
     ]),
-  lesson(2, 'Give a type a campus address', ['package declarations', 'package paths', 'access control'], packages, '201–206, 210–213',
+  lesson(2, 'Name a Java package', ['package declarations', 'package paths', 'access control'], packages, '201–206, 210–213',
     'Use package names and reason about package-private access.',
     [
       'A package groups related types and gives them a namespace. Two packages can contain a Ticket class, each with its own fully qualified name.',
-      'Put the package declaration before imports and types. Under a source root, package campus.cafe normally corresponds to campus/cafe. The public top-level class name must match its filename.',
+      'Put the package declaration before imports and types. Under a source root, package orbit.cafe normally corresponds to orbit/cafe. The public top-level class name must match its filename.',
       'A member with no access modifier is accessible within its own package. Public members can be used across packages when the type is also accessible. A subpackage is a separate package for these rules.',
     ],
-    { code: `package campus.cafe;
+    { code: `package orbit.cafe;
 public class Main {
     static String tillName() { return "North"; }
     public static void main(String[] args) {
         System.out.println(tillName());
     }
-}`, output: 'North', note: 'Compile as Main.java into an output root, then run the fully qualified class campus.cafe.Main.' },
+}`, output: 'North', note: 'Compile as Main.java into an output root, then run the fully qualified class orbit.cafe.Main.' },
     [
-      blank('Identify this code as part of the campus.cafe package.', '____ campus.cafe;', 'package', 'A package declaration sets the namespace for the types that follow.', 'The declaration is usually the first non-comment line.'),
+      blank('Identify this code as part of the orbit.cafe package.', '____ orbit.cafe;', 'package', 'A package declaration sets the namespace for the types that follow.', 'The declaration is usually the first non-comment line.'),
       output('System.out.println(tillName());', 'North', 'The package-private method is accessible inside its own class.', 'Look at the string returned by tillName().'),
-      select('Which source path convention matches package campus.cafe under src?', ['src/CampusCafe/Main.java', 'src/campus/cafe/Main.java', 'src/cafe/campus/Main.java', 'src/campus.cafe.Main.class'], 1, 'Each component of the package corresponds to a directory beneath src.', 'Split the package name at each dot.'),
-      select('From which code is Main.tillName() directly accessible without inheritance in this example?', ['Another class in campus.cafe', 'A class in campus', 'A class in campus.cafe.menu', 'Any class that imports it'], 0, 'The method has package access, so only code in the same package can access it.', 'Compare the full package names.'),
-      truth('A package named campus.cafe.menu automatically gets the same access as campus.cafe.', false, 'Dotted prefixes organise names but do not let a subpackage access package-private members.', 'Treat the two fully qualified package names as separate.'),
+      select('Which source path convention matches package orbit.cafe under src?', ['src/OrbitCafe/Main.java', 'src/orbit/cafe/Main.java', 'src/cafe/orbit/Main.java', 'src/orbit.cafe.Main.class'], 1, 'Each component of the package corresponds to a directory beneath src.', 'Split the package name at each dot.'),
+      select('From which code is Main.tillName() directly accessible without inheritance in this example?', ['Another class in orbit.cafe', 'A class in orbit', 'A class in orbit.cafe.menu', 'Any class that imports it'], 0, 'The method has package access, so only code in the same package can access it.', 'Compare the full package names.'),
+      truth('A package named orbit.cafe.menu automatically gets the same access as orbit.cafe.', false, 'Dotted prefixes organise names but do not let a subpackage access package-private members.', 'Treat the two fully qualified package names as separate.'),
       select('Which qualities make a package name maintainable?', ['Use a descriptive lowercase namespace', 'Follow project conventions for source paths', 'Change the package only in callers', 'Use an individual package for every method'], [0, 1], 'A stable lowercase hierarchy and consistent paths keep related code discoverable.', 'Look for choices that preserve correspondence between declaration and location.', 'multi', { feedback: ["A meaningful namespace says where the type belongs.", "Consistent paths help editors and developers locate the type.", "Update the declaration and source path as well as references when moving a type.", "A package groups related types, so placing every method in a separate one fragments the code."] }),
     ]),
   lesson(3, 'Resolve the name the compiler sees', ['imports', 'fully qualified name', 'wildcard imports'], packages, '207–215',
@@ -222,33 +222,33 @@ public class Main {
       'If two unrelated interfaces contribute competing defaults for the same signature, the class must resolve the choice. Override the method and optionally invoke an eligible direct parent default with InterfaceName.super.method().',
       'A default clash can be resolved by one implementation. Incompatible return types for the same method signature are a different problem. A single method cannot simultaneously return int and boolean.',
     ],
-    program(`        System.out.println(new CaféBoard().title());`, 'Café / Campus', 'The explicit override intentionally joins both parent defaults.', {
+    program(`        System.out.println(new CaféBoard().title());`, 'Café / Orbit', 'The explicit override intentionally joins both parent defaults.', {
       members: `    interface CaféSign {
         default String title() { return "Café"; }
     }
-    interface CampusSign {
-        default String title() { return "Campus"; }
+    interface OrbitSign {
+        default String title() { return "Orbit"; }
     }
-    static class CaféBoard implements CaféSign, CampusSign {
+    static class CaféBoard implements CaféSign, OrbitSign {
         public String title() {
-            return CaféSign.super.title() + " / " + CampusSign.super.title();
+            return CaféSign.super.title() + " / " + OrbitSign.super.title();
         }
     }`,
     }),
     [
       blank('Call the CaféSign default from the override.', 'return CaféSign.____.title();', 'super', 'The qualified super syntax targets the named direct superinterface default.', 'Choose the keyword used for inherited implementations.'),
-      output('System.out.println(new CaféBoard().title());', 'Café / Campus', 'The override first obtains the café title and then the campus title.', 'Preserve the separator and case.'),
+      output('System.out.println(new CaféBoard().title());', 'Café / Orbit', 'The override first obtains the café title and then the orbit title.', 'Preserve the separator and case.'),
       select('What happens if CaféBoard provides no override and still implements both interfaces?', ['The first interface always wins', 'The second interface always wins', 'The compiler reports competing defaults', 'The two strings are joined automatically'], 2, 'Unrelated applicable defaults for the same signature require an explicit resolution.', 'Consider whether implementation order is a reliable contract.', 'bug'),
       truth('A class may override a default method rather than inherit its provided body.', true, 'The public override supplies the class’s chosen behaviour.', 'A default is already a concrete implementation the class can replace.'),
       select('Which pair is impossible to satisfy with one implementation of the same zero-argument method?', ['String label() and Object label()', 'int level() and boolean level()', 'void close() and void close()', 'String tag() and String tag()'], 1, 'The primitive result types int and boolean are incompatible. String can satisfy a compatible Object return requirement.', 'Return type alone cannot distinguish overloads.'),
       select('What is a valid fix for two unrelated label() defaults with String returns?', ['Override label() once in the class', 'Mark the class final', 'Remove both interface names from each method body', 'Create two same-signature label() methods'], 0, 'A single explicit public override both resolves ambiguity and fulfils the two contracts.', 'One method can satisfy both matching signatures.', 'scenario'),
     ]),
-  lesson(11, 'Share a recipe or name a capability', ['interface versus abstract class', 'single inheritance', 'shared setup'], interfaces, '245–246',
+  lesson(11, 'Interfaces and abstract classes', ['interface versus abstract class', 'single inheritance', 'shared setup'], interfaces, '245–246',
     'Choose a design that fits common state and separately reusable capabilities.',
     [
       'An abstract class can hold per-object fields and have constructors that establish shared state. Subclasses have one direct superclass, so using it for an unrelated capability makes future inheritance harder.',
       'An interface is a good fit for a capability needed across distinct kinds of objects. Default methods can share some behaviour, but interface fields are constants rather than mutable instance state.',
-      'A model can use both. For example, all campus machines can extend a shared base with an identifier, and otherwise unrelated classes can implement a refill capability.',
+      'A model can use both. For example, all machines can extend a shared base with an identifier, and otherwise unrelated classes can implement a refill capability.',
     ],
     program(`        Machine terminal = new Dispenser("N3");
         Refillable refillJob = new Dispenser("N4");

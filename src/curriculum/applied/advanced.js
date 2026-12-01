@@ -262,12 +262,12 @@ const week9 = withPractice(9, [
     ['Give the callback a later source line number', 'Moving the text does not make a reassigned local effectively final.']),
 ], {
   3: predict('The same helper returns an item from a text list and a numbered list. Predict what it prints.',
-    program('System.out.println(first(java.util.List.of("JMS", "QMU")).toLowerCase());\nSystem.out.println(first(java.util.List.of(8, 5)) + 1);',
+    program('System.out.println(first(java.util.List.of("LEO", "MEO")).toLowerCase());\nSystem.out.println(first(java.util.List.of(8, 5)) + 1);',
       'static <T> T first(java.util.List<T> items) { return items.get(0); }'),
-    'jms\n9', 'Infer T independently at each call site.', 'The first call infers String, so toLowerCase is available. The second infers Integer, which unboxes to 8 for addition before printing 9.'),
+    'leo\n9', 'Infer T independently at each call site.', 'The first call infers String, so toLowerCase is available. The second infers Integer, which unboxes to 8 for addition before printing 9.'),
   11: predict('The roster sorts by length, then breaks equal-length ties alphabetically. Predict the displayed order.',
-    program('var labels = new java.util.ArrayList<>(java.util.List.of("QMU", "Cafe", "JMS", "IT"));\nlabels.sort(java.util.Comparator.comparingInt(String::length).thenComparing(java.util.Comparator.naturalOrder()));\nSystem.out.println(labels);'),
-    '[IT, JMS, QMU, Cafe]', 'Compare the short labels first, then apply the tie-breaker.', 'IT has length two and Cafe length four. JMS and QMU both have length three, so their alphabetical order puts JMS first.'),
+    program('var labels = new java.util.ArrayList<>(java.util.List.of("MEO", "Mars", "LEO", "Io"));\nlabels.sort(java.util.Comparator.comparingInt(String::length).thenComparing(java.util.Comparator.naturalOrder()));\nSystem.out.println(labels);'),
+    '[Io, LEO, MEO, Mars]', 'Compare the short labels first, then apply the tie-breaker.', 'Io has length two and Mars length four. LEO and MEO both have length three, so their alphabetical order puts LEO first.'),
 });
 
 export const advancedPractice = { ...week7, ...week8, ...week9 };

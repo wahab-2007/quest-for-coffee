@@ -16,6 +16,6 @@ All 121 source slides across ten lecture decks were checked in order, including 
 | 3 | Constructor chaining and access · `3_2_inheritance-constructors-v2.pptx` | 112–119 | Overload and delegate with `this(...)`, distinguish explicit and generated no-arg constructors, trace subclass initialisation, apply protected access rules | `w3-09`–`w3-11` |
 | 3 | Static dispatch · `3_2_inheritance-constructors-v2.pptx` | 120–121 | Distinguish static hiding from runtime instance dispatch in a mixed trace | `w3-12` |
 
-Source exercise themes for Labs A–C inform the gameplay examples, with original code and problem statements. Examples use queue counts, café equipment, study-room devices, and campus signs as their contexts.
+Source exercise themes for Labs A–C inform the gameplay examples, with original code and problem statements. Examples use queue counts, café equipment, study-room devices, and sign labels as their contexts.
 
 Development verification compiled the 36 worked examples and 41 output-prediction prompts with `javac --release 17`. All 77 programs ran on JDK 21 and produced the expected output.

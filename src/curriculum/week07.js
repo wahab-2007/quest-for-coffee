@@ -423,7 +423,7 @@ export default [
       "A secondary window should usually use DISPOSE_ON_CLOSE so its native resources are released without exiting the whole application. The main window may use EXIT_ON_CLOSE when closing it is meant to end the process."
     ],
     "example": {
-      "code": "import javax.swing.JFrame;\nimport javax.swing.JLabel;\nimport javax.swing.SwingUtilities;\nclass Main {\n    public static void main(String[] args) {\n        SwingUtilities.invokeLater(() -> {\n            JFrame frame = new JFrame(\"Campus room\");\n            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);\n            frame.getContentPane().add(new JLabel(\"Room open\"));\n            frame.pack();\n            frame.setVisible(true);\n        });\n    }\n}",
+      "code": "import javax.swing.JFrame;\nimport javax.swing.JLabel;\nimport javax.swing.SwingUtilities;\nclass Main {\n    public static void main(String[] args) {\n        SwingUtilities.invokeLater(() -> {\n            JFrame frame = new JFrame(\"Mission status\");\n            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);\n            frame.getContentPane().add(new JLabel(\"Room open\"));\n            frame.pack();\n            frame.setVisible(true);\n        });\n    }\n}",
       "output": "",
       "note": "Compile this desktop example independently. Open and dismiss the window in a graphical environment.",
       "mode": "compile"
@@ -702,7 +702,7 @@ export default [
       {
         "id": "w7-07-f",
         "type": "scenario",
-        "prompt": "A form offers nine campuses, of which one can be selected, and has little vertical space. Which fits best?",
+        "prompt": "A form offers nine destinations, of which one can be selected, and has little vertical space. Which fits best?",
         "answer": 0,
         "explanation": "A combo box presents one selected value while keeping the other choices in a drop-down.",
         "hint": "Look for a compact control that expresses a single choice.",

@@ -53,7 +53,7 @@ export function makeWeek(week, lessons) {
 
 export default makeWeek(1, [
   [
-    'Open the till', ['Java entry point', 'Identifiers', 'Typed variables'],
+    'Start a Java program', ['Java entry point', 'Identifiers', 'Typed variables'],
     '1_1_identifiers.pptx · combined pp. 1–11',
     'Find where a Java program starts and declare, initialise, and assign a variable.',
     [
@@ -88,7 +88,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Inside the braces', ['Block scope', 'Shadowing', 'Local variables'],
+    'Scope and shadowing', ['Block scope', 'Shadowing', 'Local variables'],
     '1_1_identifiers.pptx and 1_3_loops.pptx · combined pp. 5–11, 29, 31',
     'Find each name’s scope and distinguish a local variable from a field.',
     [
@@ -120,7 +120,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'What fits in the cup?', ['Primitive types', 'Wrappers', 'String conversion'],
+    'Primitive types and wrappers', ['Primitive types', 'Wrappers', 'String conversion'],
     '1_2_primitive-types.pptx · combined pp. 12–17, 22',
     'Choose a suitable type and convert between integers and text.',
     [
@@ -152,7 +152,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Growing and shrinking numbers', ['Conversions', 'Casting', 'Operator precedence'],
+    'Conversions and casting', ['Conversions', 'Casting', 'Operator precedence'],
     '1_2_primitive-types.pptx · combined pp. 17–23',
     'Predict implicit widening, explicit narrowing, and arithmetic grouping.',
     [
@@ -183,7 +183,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Divide a delivery', ['Integer division', 'Remainder', 'Floating arithmetic'],
+    'Division and remainder', ['Integer division', 'Remainder', 'Floating arithmetic'],
     '1_2_primitive-types.pptx · combined pp. 23–25',
     'Use operand types to predict division and remainder, including signs and zero.',
     [
@@ -214,7 +214,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Choose a campus route', ['Conditionals', 'Boolean expressions', 'Short circuit'],
+    'Conditionals and short-circuiting', ['Conditionals', 'Boolean expressions', 'Short circuit'],
     '1_2_primitive-types.pptx and 1_3_loops.pptx · combined pp. 17, 26–29',
     'Trace an if chain and use short circuit to guard an unsafe computation.',
     [
@@ -247,7 +247,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Count the trays', ['Counted loops', 'Loop bounds', 'Loop tracing'],
+    'Counted loops', ['Counted loops', 'Loop bounds', 'Loop tracing'],
     '1_3_loops.pptx · combined pp. 30–33',
     'Trace initialisation, test, body and update without off-by-one errors.',
     [
@@ -284,7 +284,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Stop at the first match', ['While loops', 'break', 'continue'],
+    'While loops, break and continue', ['While loops', 'break', 'continue'],
     '1_3_loops.pptx · combined pp. 32–35',
     'Design a terminating while loop and trace early exits or skipped iterations.',
     [
@@ -318,7 +318,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Read the switchboard', ['Switch', 'Fall-through', 'Default cases'],
+    'Switch and fall-through', ['Switch', 'Fall-through', 'Default cases'],
     '1_3_loops.pptx · combined pp. 36–39',
     'Use a switch for discrete choices and avoid unintended fall-through.',
     [
@@ -348,7 +348,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Give the recipe a name', ['Methods', 'Parameters', 'Return values', 'Overloading'],
+    'Methods and overloading', ['Methods', 'Parameters', 'Return values', 'Overloading'],
     '1_4_methods.pptx · combined pp. 40–50',
     'Define and call methods, then distinguish a return value from a side effect.',
     [
@@ -384,7 +384,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Lay out the lockers', ['Array allocation', 'Zero-based indexing', 'Array bounds'],
+    'Arrays and indexing', ['Array allocation', 'Zero-based indexing', 'Array bounds'],
     '1_5_arrays.pptx · combined pp. 51–61',
     'Allocate fixed-length arrays, identify default values and read valid indices.',
     [
@@ -415,7 +415,7 @@ export default makeWeek(1, [
     ],
   ],
   [
-    'Audit the storeroom', ['Array traversal', 'Enhanced for', 'Arrays utilities'],
+    'Array traversal', ['Array traversal', 'Enhanced for', 'Arrays utilities'],
     '1_5_arrays.pptx · combined pp. 60–63',
     'Traverse an array, change elements by index, and use Arrays utilities appropriately.',
     [

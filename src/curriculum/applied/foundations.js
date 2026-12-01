@@ -15,7 +15,7 @@ const week1 = withPractice(1, [
     ['code = code;', 'Both names resolve to the parameter, so this assigns the parameter to itself.'],
     ['code = this.code;', 'The assignment points the other way: it changes the parameter using the field’s current value.']),
   card('A numeric-looking label and a measurable quantity may need different types. Choose a number when arithmetic matters, and text when preserving the exact characters matters.',
-    'A campus parcel is labelled 0073. The label must display exactly as printed. What should the program store?',
+    'A cargo parcel is labelled 0073. The label must display exactly as printed. What should the program store?',
     'Think about whether leading zeros are data in this case.',
     ['The String "0073"', 'A String preserves the four characters, including the two leading zeros.'],
     ['The int obtained from Integer.parseInt("0073")', 'Parsing in base ten returns 73. The number has no information about its original width.'],
