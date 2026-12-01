@@ -32,6 +32,18 @@ h1, h2, h3, p { margin: 0; }
 a { color: var(--link); }
 code, pre { font-family: ui-monospace, monospace; }
 
+.skip-link {
+  position: fixed;
+  top: .8rem;
+  left: 1rem;
+  z-index: 5;
+  padding: .52rem .78rem;
+  border-radius: .4rem;
+  background: var(--card);
+  color: var(--ink);
+}
+.skip-link:not(:focus) { clip-path: inset(50%); }
+
 .app-header {
   display: flex;
   align-items: center;

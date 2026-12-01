@@ -33,6 +33,8 @@ const challengeName = week => `Week ${week} assessment`;
 let save = loadSave();
 let activeSession;
 let nextAction;
+let panelOpener;
+let courseNeedsUpdate = false;
 let toastTimer;
 let storageWarning = false;
 let lastStudyTick = Date.now();
@@ -95,14 +97,24 @@ function nextObjective() {
 }
 
 function updateCourse() {
+  courseNeedsUpdate = false;
   const active = nextObjective();
   const next = find('#next-checkpoint');
+  const resume = active && byId.has(active.id) ? inProgressDraft(active) : undefined;
   next.hidden = !active;
-  if (active) next.title = active.title;
+  next.title = active?.title ?? '';
+  find('#next-checkpoint-label').textContent = resume ? 'Resume lesson' : 'Continue course';
+  const position = find('#resume-position');
+  position.hidden = !resume;
+  position.textContent = resume ? `Question ${resume.step + 1} of ${active.exercises.length}` : '';
+  if (resume) next.setAttribute('aria-describedby', position.id);
+  else next.removeAttribute('aria-describedby');
   find('#course-progress').textContent = `${countFinished()} / ${lessons.length} lessons complete`;
   const sections = weeks.map(({ week, topic }) => {
-    const checkpoints = curriculum.inWeek(week).map((lesson, index) =>
-      checkpoint(lesson.id, lesson.title, String(index + 1).padStart(2, '0')));
+    const checkpoints = curriculum.inWeek(week).map((lesson, index) => ({
+      ...checkpoint(lesson.id, lesson.title, String(index + 1).padStart(2, '0')),
+      resume: Boolean(inProgressDraft(lesson)),
+    }));
     checkpoints.push(checkpoint('boss-' + week, challengeName(week), '↓'));
     if (week === weeks.length) checkpoints.push(checkpoint('final', 'Final assessment', '↓'));
     return { week, topic, checkpoints, unlocked: weekUnlocked(save, week), completed: finished('boss-' + week) };
@@ -113,6 +125,7 @@ function updateCourse() {
 function showPanel(label, title, learning = false) {
   panel.classList.toggle('learning', learning);
   if (!panel.open) {
+    panelOpener = document.activeElement;
     persist();
     panel.showModal();
     audio.play('menuOpen');
@@ -131,12 +144,18 @@ function cleanPanel() {
 
 function closePanel({ keepRoute = false, focus = true } = {}) {
   if (!panel.open) return;
+  const opener = panelOpener;
+  panelOpener = undefined;
   cleanPanel();
   panel.close();
+  if (courseNeedsUpdate) updateCourse();
   audio.setScene('course');
   audio.play('menuClose');
   if (!keepRoute) route('course');
-  if (focus) focusCourse();
+  if (focus) {
+    if (opener?.isConnected && opener.matches('button:not(:disabled), a') && !opener.hidden) opener.focus();
+    else focusCourse();
+  }
 }
 
 function focusCourse() {
@@ -177,7 +196,11 @@ function startLesson(id) {
     lesson, questions: lesson.exercises, kind: `Week ${lesson.week} · Lesson ${Number(id.split('-')[1])}`,
     title: lesson.title, draft: isDraft(draft, lesson) ? draft : undefined,
     ui: sessionTools({
-      draft: data => { save.drafts[id] = data; persist(); },
+      draft: data => {
+        save.drafts[id] = data;
+        courseNeedsUpdate = true;
+        persist();
+      },
       finish: summary => {
         delete save.drafts[id];
         completeLesson(save, id, summary);
@@ -186,6 +209,11 @@ function startLesson(id) {
       },
     }),
   });
+}
+
+function inProgressDraft(lesson) {
+  const draft = save.drafts[lesson.id];
+  return draft?.step >= 0 && isDraft(draft, lesson) ? draft : undefined;
 }
 
 function isDraft(draft, lesson) {

@@ -87,12 +87,26 @@
 .checkpoint:is([data-state="completed"],[data-state="perfect"],[data-state="revision"]) .route-node { border-color: var(--link); background: var(--link); }
 .checkpoint-title { overflow-wrap: anywhere; }
 
+.course-week[data-active][open] > summary::before,
+.course-week[data-active] .checkpoint:is([data-state="completed"], [data-state="perfect"], [data-state="revision"], [aria-current="step"])::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  bottom: -1px;
+  left: calc(var(--rail) - 1px);
+  width: 1px;
+  background: var(--focus);
+  pointer-events: none;
+}
+.course-week[data-active][open] > summary::before { top: 50%; bottom: calc(-.25rem - 1px); }
+.course-week[data-active] .checkpoint[aria-current="step"]::before { bottom: 50%; }
+
 @media (max-width: 420px) {
   .course-week > summary { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .5rem; row-gap: .22rem; }
   .week-number { grid-column: 1; }
   .course-week summary strong { grid-column: 2; }
-  .week-state:not(:empty) { grid-column: 2; grid-row: 2; }
-  .week-state:empty { display: none; }
+  .week-state { grid-column: 2; grid-row: 2; }
   .week-arrow { grid-column: 3; grid-row: 1; }
   .checkpoint { grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: .4rem; }
 }

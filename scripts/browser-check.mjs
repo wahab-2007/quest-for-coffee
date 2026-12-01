@@ -33,6 +33,7 @@ try {
   browser = await chromium.launch({ executablePath });
   const errors = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   observe(page, errors);
   await page.goto(url);
   await page.getByRole('heading', { name: 'Java study route' }).waitFor();
@@ -44,7 +45,12 @@ try {
   assert.equal(await gate(page, 'w1-02').isDisabled(), true);
   assert.equal(await gate(page, 'final').isDisabled(), true);
   assert.equal(await page.locator('#course-progress').innerText(), '0 / 108 lessons complete');
+  assert.equal(await page.locator('.course-week[data-week="1"] .week-state').innerText(), '0 / 12 lessons');
   await screenshot(page, 'astro-route', { fullPage: true });
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').innerText(), 'Skip to course');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'map-title');
   const weekTwo = page.locator('.course-week[data-week="2"]');
   assert.equal(await weekTwo.getAttribute('open'), null);
   await weekTwo.locator('summary').click();
@@ -54,6 +60,9 @@ try {
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
   await screenshot(page, 'lesson');
+  await button(page, 'Copy code').click();
+  await page.getByText('Java code copied.', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), byId.get('w1-01').example.code);
   await button(page, 'Begin practice').click();
 
   const exercises = byId.get('w1-01').exercises;
@@ -65,6 +74,14 @@ try {
   await page.getByText(exercises[0].hint, { exact: true }).waitFor();
   await page.reload();
   await page.getByText(exercises[0].prompt, { exact: true }).waitFor();
+  await page.getByText(exercises[0].hint, { exact: true }).waitFor();
+  await button(page, 'Close').click();
+  assert.equal(await gate(page, 'w1-01').locator('.checkpoint-status').innerText(), 'In progress');
+  await page.reload();
+  assert.equal(await page.locator('#resume-position').innerText(), `Question 1 of ${exercises.length}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await screenshot(page, 'astro-resume');
+  await button(page, 'Resume lesson').click();
   await page.getByText(exercises[0].hint, { exact: true }).waitFor();
   for (const [index, exercise] of exercises.entries()) {
     const isApplied = exercise.id.endsWith('-applied');
@@ -90,13 +107,16 @@ try {
   assert.equal(await gate(page, 'w1-02').getAttribute('aria-current'), 'step');
   assert.equal(await gate(page, 'w1-02').isEnabled(), true);
   assert.equal(await gate(page, 'w1-03').isDisabled(), true);
+  assert.equal(await page.locator('.course-week[data-week="1"] .week-state').innerText(), '1 / 12 lessons');
+  assert.equal(await page.locator('#resume-position').isVisible(), false);
   await page.reload();
   await page.getByRole('heading', { name: 'Java study route' }).waitFor();
   assert.equal(await page.locator('#course-progress').innerText(), '1 / 108 lessons complete');
 
   await button(page, 'Revision').click();
   await page.getByText('Earlier mistakes · 2', { exact: true }).waitFor();
-  await button(page, 'Close').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator(':focus').innerText(), 'Revision');
   await button(page, 'Settings').click();
   const mute = page.getByLabel('Mute all audio');
   await mute.check();
