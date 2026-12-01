@@ -6,7 +6,7 @@
 }
 
 .q-kind {
-  color: var(--mint, #a5d8b0);
+  color: var(--success, #56d364);
   font-size: .72rem;
   font-weight: 750;
   letter-spacing: .085em;
@@ -25,10 +25,10 @@
 .q-code-inline,
 .q-diagram,
 .q-trace pre {
-  background: #141823;
-  border: 1px solid #444655;
+  background: #0d1117;
+  border: 1px solid #30363d;
   border-radius: .4rem;
-  color: #ebedf5;
+  color: #e6edf3;
   min-width: 0;
   overflow: auto;
 }
@@ -76,7 +76,7 @@ pre.q-code {
 }
 
 .q-code .q-gutter {
-  background: #1d2130;
+  background: #161b22;
   overflow: hidden;
   color: #9eabbb;
   padding-inline: .65rem;
@@ -84,13 +84,13 @@ pre.q-code {
   user-select: none;
 }
 
-.q-token-keyword { color: #f0a2df; }
-.q-token-type { color: #ffa595; }
-.q-token-literal { color: #a5dda0; }
-.q-token-number { color: #f8ca86; }
-.q-token-method { color: #a4dfed; }
-.q-token-constant { color: #bab8ff; }
-.q-token-comment { color: #a3adae; }
+.q-token-keyword { color: #ff7b72; }
+.q-token-type { color: #ffa198; }
+.q-token-literal { color: #a5d6ff; }
+.q-token-number { color: #79c0ff; }
+.q-token-method { color: #d2a8ff; }
+.q-token-constant { color: #ffa657; }
+.q-token-comment { color: #a0aab6; }
 
 .q-editor-surface {
   position: relative;
@@ -129,7 +129,7 @@ pre.q-code {
 
 .q-editor-surface:focus-within,
 .q-exercise :is(input, textarea, select, button, pre, summary):focus-visible {
-  outline: 2px solid var(--gold, #ffcf85);
+  outline: 2px solid var(--focus, #58a6ff);
   outline-offset: 2px;
 }
 
@@ -173,8 +173,8 @@ pre.q-code {
 }
 
 .q-choice:has(input:checked) {
-  border-color: var(--mint, #a5d8b0);
-  background: color-mix(in srgb, var(--mint, #a5d8b0) 14%, var(--night, #141d24));
+  border-color: var(--success, #56d364);
+  background: color-mix(in srgb, var(--success, #56d364) 14%, var(--night, #141d24));
 }
 
 .q-choice input {
@@ -182,7 +182,7 @@ pre.q-code {
   height: 1rem;
   margin: 0;
   flex: 0 0 auto;
-  accent-color: var(--mint, #a5d8b0);
+  accent-color: var(--success, #56d364);
 }
 
 .q-choice span {
@@ -202,7 +202,7 @@ pre.q-code {
   min-width: 0;
   border: 1px solid var(--edge, #53646c);
   border-radius: .3rem;
-  background: #141823;
+  background: #0d1117;
   color: #f4f0e4;
   padding: .48rem .62rem;
 }
@@ -214,7 +214,7 @@ pre.q-code {
 .q-code-inline .q-blank-input {
   margin: .125rem .225rem;
   padding: .2rem .45rem;
-  background: #29364a;
+  background: #21262d;
   border-color: #8ca4ac;
 }
 
@@ -230,8 +230,8 @@ pre.q-code {
 }
 
 .q-minor[aria-pressed=true] {
-  border-color: var(--mint, #a5d8b0);
-  background: color-mix(in srgb, var(--mint, #a5d8b0) 18%, var(--card, #263540));
+  border-color: var(--success, #56d364);
+  background: color-mix(in srgb, var(--success, #56d364) 18%, var(--card, #263540));
 }
 
 .q-pairs label {
@@ -299,9 +299,9 @@ pre.q-code {
 }
 
 .q-check {
-  color: #211a10;
-  background: var(--gold, #ffcf85);
-  border-color: var(--gold, #ffcf85);
+  color: #fff;
+  background: var(--primary, #238636);
+  border-color: var(--primary, #238636);
   min-height: 2.6rem;
   padding-inline: .85rem;
 }
@@ -314,7 +314,7 @@ pre.q-code {
 .q-minor:enabled:hover,
 .q-chip:enabled:hover,
 .q-choice:hover {
-  border-color: var(--gold, #ffcf85);
+  border-color: var(--focus, #58a6ff);
 }
 
 .q-check:enabled:hover {
@@ -366,16 +366,16 @@ pre.q-code {
 }
 
 .q-exercise[data-result=correct] .q-feedback {
-  border-color: var(--mint, #a5d8b0);
+  border-color: var(--success, #56d364);
 }
 
 .q-exercise[data-result=incorrect] .q-feedback,
 .q-exercise[data-result=incorrect] .q-editor .q-code {
-  border-color: #ffad9c;
+  border-color: #ff7b72;
 }
 
-.q-exercise[data-result=correct] .q-feedback strong { color: var(--mint, #a5d8b0); }
-.q-exercise[data-result=incorrect] .q-feedback strong { color: #ffad9c; }
+.q-exercise[data-result=correct] .q-feedback strong { color: var(--success, #56d364); }
+.q-exercise[data-result=incorrect] .q-feedback strong { color: #ff7b72; }
 
 .q-option-feedback {
   margin: .45rem 0 .15rem;
@@ -402,7 +402,7 @@ pre.q-code {
 }
 
 .q-variables dt {
-  color: var(--mint, #a5d8b0);
+  color: var(--success, #56d364);
   font-family: ui-monospace, monospace;
 }
 
