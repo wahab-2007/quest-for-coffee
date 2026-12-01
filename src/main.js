@@ -2,12 +2,14 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import './exercises/exercises.css';
 import './ui/style.css';
 import './map/trail.css';
+import './space/drift.css';
 import { curriculum } from './curriculum/index.js';
 import { referenceComparisons } from './curriculum/reference.js';
 import { weeks } from './curriculum/weeks.js';
 import { mapMarkup, updateMap } from './map/board.js';
 import { cumulative, sample } from './curriculum/model.js';
 import { createAudio } from './systems/audio.js';
+import { mountSpace } from './space/drift.js';
 import {
   freshSave, loadSave, storeSave, exportSave, importSave, completeLesson, completeBoss,
   recordMistake, reviewExercise, dueReviews, lessonStatus,
@@ -41,6 +43,7 @@ let lastStudyTick = Date.now();
 let activeInputAt = Date.now();
 
 const audio = createAudio(save.settings);
+const space = mountSpace(game);
 
 applySettings();
 updateCourse();
@@ -63,7 +66,9 @@ function say(message) {
 function applySettings() {
   audio.configure(save.settings);
   game.dataset.contrast = save.settings.contrast;
-  game.dataset.motion = save.settings.reducedMotion || movementPreference.matches;
+  const reduced = save.settings.reducedMotion || movementPreference.matches;
+  game.dataset.motion = reduced;
+  space.setReducedMotion(reduced);
   document.documentElement.dataset.text = save.settings.textSize;
 }
 
@@ -128,6 +133,7 @@ function showPanel(label, title, learning = false) {
     panelOpener = document.activeElement;
     persist();
     panel.showModal();
+    space.setPaused(true);
     audio.play('menuOpen');
   }
   find('#panel-label').textContent = label;
@@ -148,6 +154,7 @@ function closePanel({ keepRoute = false, focus = true } = {}) {
   panelOpener = undefined;
   cleanPanel();
   panel.close();
+  space.setPaused(false);
   if (courseNeedsUpdate) updateCourse();
   audio.setScene('course');
   audio.play('menuClose');

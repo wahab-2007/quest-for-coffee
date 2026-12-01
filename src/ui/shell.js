@@ -5,6 +5,7 @@ export const escape = (value = '') => String(value).replace(/[&<>"']/g, char => 
 export function shell(boardMarkup) {
   return `
     <main class="game" id="game">
+      <canvas id="space-drift" aria-hidden="true"></canvas>
       <a class="skip-link" href="#map-title">Skip to course</a>
       <header class="app-header">
         <a class="wordmark" href="#"><span class="orbit-mark" aria-hidden="true"></span>Astro Java</a>
@@ -17,6 +18,7 @@ export function shell(boardMarkup) {
       </header>
       <div class="app-content">
         <div class="page-intro">
+          <canvas id="space-drift-mobile" aria-hidden="true"></canvas>
           <div><p class="eyebrow">COMPSCI 2001 · IOOP2</p><h1 id="map-title" tabindex="-1">Java study route</h1></div>
           <div class="course-actions">
             <p id="course-progress" class="muted"></p>

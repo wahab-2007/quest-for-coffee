@@ -32,7 +32,7 @@ try {
   await waitForSite();
   browser = await chromium.launch({ executablePath });
   const errors = [];
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true, reducedMotion: 'no-preference' });
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   observe(page, errors);
   await page.goto(url);
@@ -40,7 +40,9 @@ try {
   assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), 'dark');
   assert.equal(await page.locator('.course-week').count(), 9);
   assert.equal(await page.locator('.checkpoint').count(), 118);
-  assert.equal(await page.locator('canvas').count(), 0);
+  const desktopBackdrop = await paintedBackdrop(page, '#space-drift');
+  assert.equal(await page.locator('#space-drift-mobile').isVisible(), false);
+  await assertBackdropMoves(page, '#space-drift');
   assert.equal(await gate(page, 'w1-01').getAttribute('aria-current'), 'step');
   assert.equal(await gate(page, 'w1-02').isDisabled(), true);
   assert.equal(await gate(page, 'final').isDisabled(), true);
@@ -59,6 +61,7 @@ try {
   await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
+  await assertBackdropStill(desktopBackdrop, 'while the lesson is open');
   await screenshot(page, 'lesson');
   await button(page, 'Copy code').click();
   await page.getByText('Java code copied.', { exact: true }).waitFor();
@@ -76,6 +79,7 @@ try {
   await page.getByText(exercises[0].prompt, { exact: true }).waitFor();
   await page.getByText(exercises[0].hint, { exact: true }).waitFor();
   await button(page, 'Close').click();
+  await assertBackdropMoves(page, '#space-drift');
   assert.equal(await gate(page, 'w1-01').locator('.checkpoint-status').innerText(), 'In progress');
   await page.reload();
   assert.equal(await page.locator('#resume-position').innerText(), `Question 1 of ${exercises.length}`);
@@ -196,10 +200,26 @@ try {
   assert.equal(await gate(display, 'w2-01').getAttribute('aria-current'), 'step');
   await display.close();
 
+  const reduced = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
+  observe(reduced, errors);
+  await reduced.goto(url);
+  const reducedBackdrop = await paintedBackdrop(reduced, '#space-drift');
+  await assertBackdropStill(reducedBackdrop, 'with system reduced motion');
+  await reduced.emulateMedia({ reducedMotion: 'no-preference' });
+  await assertBackdropMoves(reduced, '#space-drift');
+  await button(reduced, 'Settings').click();
+  await reduced.getByLabel('Reduce motion', { exact: true }).check();
+  await button(reduced, 'Close').click();
+  await assertBackdropStill(reducedBackdrop, 'with the in-app reduced-motion setting');
+  await reduced.close();
+
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   observe(mobile, errors);
   await mobile.goto(url);
   await mobile.getByRole('heading', { name: 'Java study route' }).waitFor();
+  const mobileBackdrop = await paintedBackdrop(mobile, '#space-drift-mobile');
+  assert.equal(await mobile.locator('#space-drift').isVisible(), false);
+  assert.equal(await mobileBackdrop.evaluate(layer => Boolean(layer.closest('.page-intro'))), true);
   assert.ok((await mobile.getByRole('link', { name: 'Astro Java' }).boundingBox()).y >= 0);
   await screenshot(mobile, 'astro-mobile');
   await gate(mobile, 'w1-01').tap();
@@ -209,6 +229,7 @@ try {
   await mobile.close();
   assert.deepEqual(errors, [], 'Screens and mobile loading without browser errors or missing assets');
   await runExerciseBrowserChecks(browser, url);
+  console.log('PASS ambient artwork: desktop motion, lesson pause and resume, static reduced motion, and mobile hero layout.');
   console.log('PASS production mobile, course checkpoints and assessment gating; all 14 interaction formats passed the isolated browser fixture.');
 } finally {
   await browser?.close();
@@ -217,6 +238,42 @@ try {
 
 function button(page, name) {
   return page.getByRole('button', { name, exact: true });
+}
+
+async function paintedBackdrop(page, selector) {
+  const layer = page.locator(selector);
+  await layer.waitFor();
+  assert.equal(await layer.getAttribute('aria-hidden'), 'true');
+  assert.equal(await layer.evaluate(canvas => getComputedStyle(canvas).pointerEvents), 'none');
+  await page.waitForFunction(selector => {
+    const canvas = document.querySelector(selector);
+    if (!canvas?.width || !canvas.height) return false;
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+      if (pixels[alpha] > 0) return true;
+    }
+    return false;
+  }, selector, { polling: 100, timeout: 5000 });
+  return layer;
+}
+
+async function assertBackdropMoves(page, selector) {
+  // A second change distinguishes motion from a single initial paint or resize.
+  for (let i = 0; i < 2; i++) {
+    const initial = await page.locator(selector).evaluate(canvas => canvas.toDataURL());
+    await page.waitForFunction(({ selector, initial }) => document.querySelector(selector).toDataURL() !== initial,
+      { selector, initial }, { polling: 100, timeout: 5000 });
+  }
+}
+
+async function assertBackdropStill(layer, reason) {
+  const still = await layer.evaluate(async canvas => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const initial = canvas.toDataURL();
+    await new Promise(resolve => setTimeout(resolve, 350));
+    return canvas.toDataURL() === initial;
+  });
+  assert.ok(still, `The backdrop frame stays unchanged ${reason}`);
 }
 
 async function direct(page, path) {

@@ -1,0 +1,27 @@
+#space-drift, #space-drift-mobile {
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#space-drift {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+#space-drift-mobile {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+#game[data-space="wide"] #space-drift,
+#game[data-space="compact"] #space-drift-mobile { display: block; }
+
+.app-header, .app-content { position: relative; z-index: 1; }
+
+@media (forced-colors: active), print {
+  #space-drift, #space-drift-mobile { visibility: hidden; }
+}
