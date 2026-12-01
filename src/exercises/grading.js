@@ -60,6 +60,35 @@ function matches(type, provided, expected) {
   }
 }
 
+export function diagnoseAnswer(exercise, answer) {
+  if (exercise.type === 'output' && typeof answer === 'string') {
+    const lines = text => {
+      const normalised = normaliseOutput(text);
+      return normalised ? normalised.split('\n') : [];
+    };
+    const provided = lines(answer);
+    const expected = lines(exercise.answer);
+    if (provided.length === 0 && expected.length) {
+      return 'The program prints something. Find the first print statement that actually runs.';
+    }
+    if (provided.length !== expected.length) {
+      return 'Check how many lines are printed. Trace each executed println and keep any intentional blank lines.';
+    }
+    const index = provided.findIndex((line, i) => line !== expected[i]);
+    return index < 0 ? '' : `Line ${index + 1} is the first mismatch. Trace the values printed on that line, including spaces and capital letters.`;
+  }
+  if (exercise.type === 'multi' && Array.isArray(answer)) {
+    const keys = [exercise.answer, ...(exercise.equivalent ?? [])];
+    if (keys.some(key => answer.every(option => key.includes(option)))) {
+      return 'Your selected options fit so far. Check the remaining options for another valid choice.';
+    }
+    return 'At least one selected option does not fit. Check each option independently.';
+  }
+  if (exercise.type === 'match') return 'At least one pair does not match. Check the role or behaviour of each item.';
+  if (exercise.type === 'order') return 'Check which lines depend on earlier declarations or values before choosing their order.';
+  return '';
+}
+
 export function gradeExercise(exercise, answer) {
   const candidates = [exercise.answer, ...(exercise.equivalent ?? [])];
   const correct = supportedTypes.includes(exercise.type) && answer !== undefined && answer !== null &&

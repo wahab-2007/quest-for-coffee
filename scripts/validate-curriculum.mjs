@@ -9,6 +9,7 @@ const indices = (answer, length) => Array.isArray(answer) && new Set(answer).siz
 const uniqueTypes = new Set();
 const prompts = new Set();
 const knownLessons = new Set();
+let appliedCount = 0;
 const typesUsingOptions = ['single','multi','order','bug','match','diagram','trace','scenario','construct','mixed'];
 
 export function validateExercise(exercise, id = exercise.id) {
@@ -54,11 +55,16 @@ for (let week = 1; week <= 9; week++) {
     knownLessons.add(id);
     assert.ok(populated(lesson.example.code) && populated(lesson.example.note), id + ' worked Java');
     assert.equal(typeof lesson.example.output, 'string', id + ' example output');
-    assert.ok(lesson.exercises.length >= 6, id + ' exercise count');
+    assert.ok(populated(lesson.practiceDetail), id + ' practical explanation');
+    assert.ok(lesson.exercises.length >= 7, id + ' exercise count');
+    const applied = lesson.exercises.find(exercise => exercise.id === id + '-applied');
+    assert.ok(applied?.type === 'scenario', id + ' applied practice');
+    assert.ok(applied.options.every((_, i) => i === applied.answer || populated(applied.feedback[i])), id + ' distractor feedback');
     for (const exercise of lesson.exercises) {
       assert.ok(exercise.id.startsWith(id + '-') && curriculum.exerciseIndex.has(exercise.id), id + ' exercise ID shape');
       validateExercise(exercise);
       uniqueTypes.add(exercise.type);
+      if (exercise.id.endsWith('-applied') || exercise.id.endsWith('-trace')) appliedCount++;
       const key = JSON.stringify([exercise.prompt, exercise.code, exercise.options, exercise.diagram, exercise.steps]);
       assert.ok(!prompts.has(key), exercise.id + ' duplicate question');
       prompts.add(key);
@@ -80,4 +86,4 @@ assert.equal(curriculum.byId.size, curriculum.ordered.length, 'Unique lesson ide
 assert.equal(curriculum.exerciseIndex.size, prompts.size + challengeIds.size, 'Unique exercise identifiers');
 assert.ok(curriculum.exerciseIndex.size >= 600, 'At least 600 original exercises');
 assert.deepEqual([...uniqueTypes].sort(), [...supportedTypes].sort(), 'All formats covered by course content');
-console.log(`Curriculum: ${curriculum.ordered.length} checkpoints, ${prompts.size} lesson exercises, ${challengeIds.size} original challenge exercises, ${uniqueTypes.size} formats, nine weeks.`);
+console.log(`Curriculum: ${curriculum.ordered.length} checkpoints, ${prompts.size} lesson exercises (${appliedCount} applied and trace questions), ${challengeIds.size} original challenge exercises, ${uniqueTypes.size} formats, nine weeks.`);

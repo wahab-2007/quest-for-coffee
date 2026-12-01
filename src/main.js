@@ -13,7 +13,7 @@ import {
   weekUnlocked, levelFor, earnedAchievements, completeRevision,
 } from './systems/save.js';
 import { bean, displayNumber, downloadJson, escape, shell } from './ui/shell.js';
-import { launchLearning, rewardMarkup } from './ui/learning.js';
+import { formatAnswer, launchLearning, rewardMarkup } from './ui/learning.js';
 
 const root = document.querySelector('#app');
 root.innerHTML = shell(mapMarkup());
@@ -312,10 +312,20 @@ function complete(summary, reward, title, description, next, label) {
   cleanPanel();
   showPanel('Session results', title, true);
   updateHud();
-  const missed = summary.results.filter(item => !item.correct || item.tries > 1).map(item => exerciseIndex.get(item.id)).filter(Boolean);
+  const missed = summary.results.filter(item => !item.correct || item.tries > 1)
+    .flatMap(result => {
+      const entry = exerciseIndex.get(result.id);
+      return entry ? [{ ...entry, result }] : [];
+    });
   const rows = missed.length ? `<details class="worked-example"><summary>Review ${missed.length} ${missed.length === 1 ? 'question' : 'questions'}</summary>
-    ${missed.map(({ exercise, lesson }) => `<article class="tile"><strong>${escape(exercise.prompt)}</strong><p>${escape(exercise.explanation)}</p>
-      <small>${escape(lesson.title)} · ${escape(lesson.source)}</small><button class="button compact" data-review="${exercise.id}">Practise this question</button></article>`).join('')}</details>` : '';
+    ${missed.map(({ exercise, lesson, result }) => `<article class="tile answer-review">
+      <strong>${escape(exercise.prompt)}</strong>
+      ${!result.correct ? `<div><span>Your answer</span><pre>${escape(formatAnswer(exercise, result.answer ?? null))}</pre></div>` : ''}
+      <div><span>Correct answer</span><pre>${escape(formatAnswer(exercise))}</pre></div>
+      <p>${escape(exercise.explanation)}</p>
+      <small>${escape(lesson.title)} · ${escape(lesson.source)}</small>
+      <button class="button compact" data-review="${exercise.id}">Practise this question</button>
+      </article>`).join('')}</details>` : '';
   const groups = new Map();
   for (const result of summary.results) {
     const concepts = exerciseIndex.get(result.id)?.lesson.concepts ?? [];
@@ -437,7 +447,7 @@ function bindLibrary() {
       <tbody>${item.rows.map(row => `<tr><th scope="row">${escape(row[0])}</th>${row.slice(1).map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="muted">Related checkpoints · ${item.lessons.map(id => escape(byId.get(id)?.title ?? id)).join(' · ')}</p></details>`).join('');
     const matches = lessons.filter(lesson => {
-      const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.steps].join(' ').toLowerCase();
+      const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.steps, lesson.practiceDetail].join(' ').toLowerCase();
       return terms.every(term => text.includes(term));
     });
     const lessonMarkup = matches.map(lesson =>
@@ -445,6 +455,7 @@ function bindLibrary() {
         <p><strong>${escape(lesson.concepts.join(' · '))}</strong></p>
         ${lesson.steps.map(step => `<p>${escape(step)}</p>`).join('')}
         <pre class="q-code">${escape(lesson.example.code)}</pre><p>${escape(lesson.example.note)}</p>
+        ${lesson.practiceDetail ? `<p><strong>In practice</strong> ${escape(lesson.practiceDetail)}</p>` : ''}
         <small class="muted">${escape(lesson.source)}</small>
         <div class="panel-actions"><button class="button compact" data-review="${lesson.exercises[0].id}">Practise</button>
         ${isAvailable(lesson.id) ? `<button class="button compact" data-checkpoint="${lesson.id}">Go to checkpoint</button>` : ''}</div>

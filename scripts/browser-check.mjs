@@ -47,6 +47,7 @@ try {
   await button(page, 'Week 1, James McCune Smith Learning Hub').click();
   await page.locator('[data-checkpoint="w1-01"]').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
+  await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
   await screenshot(page, 'lesson');
   await button(page, 'Begin practice').click();
 
@@ -61,25 +62,35 @@ try {
   await page.getByText(exercises[0].prompt, { exact: true }).waitFor();
   await page.getByText(exercises[0].hint, { exact: true }).waitFor();
   for (const [index, exercise] of exercises.entries()) {
+    const isApplied = exercise.id.endsWith('-applied');
+    if (isApplied) {
+      const wrongOption = exercise.answer === 0 ? 1 : 0;
+      await selectOption(page, wrongOption);
+      await button(page, 'Check answer').click();
+      await page.locator('.q-feedback').getByText(exercise.feedback[wrongOption], { exact: false }).waitFor();
+      await screenshot(page, 'applied-feedback');
+    }
     await answer(page, exercise);
     await button(page, 'Check answer').click();
+    if (isApplied) await page.locator('.q-feedback').getByText(exercise.explanation, { exact: true }).waitFor();
     const artefact = { multi: 'multi-select', blank: 'missing-code', order: 'code-ordering' }[exercise.type];
     if (artefact) await screenshot(page, artefact);
     await button(page, index === exercises.length - 1 ? 'Finish' : 'Continue').click();
   }
   await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
-  assert.match(await page.locator('.reward').innerText(), /6 \/ 6/);
-  assert.equal(await page.locator('#hud-beans').innerText(), '95');
+  assert.ok((await page.locator('.reward').innerText()).includes(`${exercises.length} / ${exercises.length}`));
+  const expectedBeans = String(40 + 10 * (exercises.length - 2) + 5 * 2);
+  assert.equal(await page.locator('#hud-beans').innerText(), expectedBeans);
   await button(page, 'Return to map').click();
   assert.equal(await page.locator('[data-checkpoint="w1-02"]').first().isEnabled(), true);
   assert.equal(await page.locator('[data-checkpoint="w1-03"]').isDisabled(), true);
   await screenshot(page, 'campus-overview');
   await page.reload();
   await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
-  assert.equal(await page.locator('#hud-beans').innerText(), '95');
+  assert.equal(await page.locator('#hud-beans').innerText(), expectedBeans);
 
   await button(page, 'Revision').click();
-  await page.getByText('Earlier mistakes · 1', { exact: true }).waitFor();
+  await page.getByText('Earlier mistakes · 2', { exact: true }).waitFor();
   await button(page, 'Close').click();
   await button(page, 'Progress').click();
   await screenshot(page, 'progress');
@@ -128,6 +139,10 @@ try {
   for (let i = 0; i < 10; i++) await button(page, 'Skip').click();
   await page.getByRole('heading', { name: 'Examination results' }).waitFor();
   await page.getByText('Accuracy by concept').waitFor();
+  await page.getByText('Review 10 questions', { exact: true }).click();
+  const review = page.locator('.answer-review').first();
+  await review.getByText('No answer submitted', { exact: true }).waitFor();
+  await review.getByText('Correct answer', { exact: true }).waitFor();
   assert.deepEqual(errors, [], 'Production journey has no failed requests or browser errors');
   console.log('PASS production desktop: map selection and save, lesson, mistake, hint, draft reload, reward, unlock, review, import/export, library and examination.');
 

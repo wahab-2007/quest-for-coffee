@@ -1,5 +1,5 @@
 import { appendJava, createCodeBlock, createCodeEditor } from './code.js';
-import { gradeExercise } from './grading.js';
+import { diagnoseAnswer, gradeExercise } from './grading.js';
 
 export { createCodeBlock, gradeExercise };
 export { supportedTypes } from './grading.js';
@@ -394,21 +394,22 @@ export function mountExercise(container, exercise, {
     check = button('Check answer', () => {
       const result = grade();
       root.dataset.result = result.correct ? 'correct' : 'incorrect';
-      const detail = element('p', '', result.correct ? result.explanation :
-        (showHint && exercise.hint) || 'Review the example and try again.');
       if (!result.correct) root.querySelector('.q-editor textarea')?.setAttribute('aria-invalid', 'true');
-      feedback.replaceChildren(element('strong', '', result.correct ? 'Correct' : 'Try another answer'), detail);
-      if (exercise.feedback?.length) {
-        const reasons = element('ul', 'q-option-feedback');
-        const selected = Array.isArray(answer) ? answer : [answer];
-        const expected = Array.isArray(exercise.answer) ? exercise.answer : [exercise.answer];
-        exercise.feedback.forEach((reason, index) => {
-          if (reason && (result.correct || (selected.includes(index) && !expected.includes(index)))) {
-            reasons.append(element('li', '', `${exercise.options?.[index] ?? ''} · ${reason}`));
-          }
-        });
-        if (reasons.childElementCount) feedback.append(reasons);
+      feedback.replaceChildren(element('strong', '', result.correct ? 'Correct' : 'Try another answer'));
+      const reasons = element('ul', 'q-option-feedback');
+      const selected = Array.isArray(answer) ? answer : [answer];
+      const expected = Array.isArray(exercise.answer) ? exercise.answer : [exercise.answer];
+      exercise.feedback?.forEach((reason, index) => {
+        if (reason && (result.correct || (selected.includes(index) && !expected.includes(index)))) {
+          reasons.append(element('li', '', `${exercise.options?.[index] ?? ''} · ${reason}`));
+        }
+      });
+      if (result.correct || !reasons.childElementCount) {
+        const detail = result.correct ? result.explanation : diagnoseAnswer(exercise, answer) ||
+          (showHint && exercise.hint) || 'Check the rule in the question, or use a hint to work through it.';
+        if (detail) feedback.append(element('p', '', detail));
       }
+      if (reasons.childElementCount) feedback.append(reasons);
       feedback.hidden = false;
       onCheck(result);
     }, 'q-check');

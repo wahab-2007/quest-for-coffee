@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gradeExercise, supportedTypes } from '../src/exercises/index.js';
+import { diagnoseAnswer } from '../src/exercises/grading.js';
 
 function correct(type, expected, provided, equivalent) {
   return gradeExercise({ type, answer: expected, equivalent, explanation: 'Feedback' }, provided).correct;
@@ -74,4 +75,15 @@ test('output grading preserves capitalization, blank lines, and significant spac
 test('unknown exercise types cannot grade a matching answer correct', () => {
   assert.equal(supportedTypes.length, 14);
   assert.equal(correct('unsupported', 1, 1), false);
+});
+
+test('output and multi-select feedback locate the issue without giving away answers', () => {
+  const output = { type: 'output', answer: 'first\nsecond' };
+  assert.match(diagnoseAnswer(output, ''), /prints something/);
+  assert.match(diagnoseAnswer(output, 'first'), /how many lines/);
+  assert.match(diagnoseAnswer(output, 'first\nwrong'), /^Line 2/);
+  assert.equal(diagnoseAnswer(output, 'first\r\nsecond'), '');
+  const select = { type: 'multi', answer: [0, 2], equivalent: [[1, 2]] };
+  assert.match(diagnoseAnswer(select, [1]), /fit so far/);
+  assert.match(diagnoseAnswer(select, [3]), /does not fit/);
 });

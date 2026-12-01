@@ -1,6 +1,6 @@
 # Quest for Coffee
 
-Follow an illustrated Gilmorehill study trail through 108 Java lessons, nine weekly assessments and a cumulative final. Earn coffee beans as you study and revisit difficult concepts in the Java library.
+Follow an illustrated Gilmorehill study trail through 108 Java lessons, nine weekly assessments and a cumulative final. Each lesson connects a worked Java example to a practical scenario. Predict what programs print, learn from explanations for individual choices, and revisit difficult concepts in the Java library.
 
 ## Play locally
 

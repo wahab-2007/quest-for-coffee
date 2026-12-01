@@ -24,6 +24,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
         ${lesson.example.mode === 'compile' ? '<small class="muted">Verified for compilation. This example needs a desktop display to demonstrate its window.</small>' :
           `<p><strong>Output</strong></p><pre class="q-code">${escape(lesson.example.output || '(no output)')}</pre>`}
         </details>
+        ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${escape(lesson.practiceDetail)}</p></aside>` : ''}
         <p class="muted">Source reference · ${escape(lesson.source)}</p>
         <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span aria-hidden="true">→</span></button></div>`;
       panel.querySelector('#worked-code').append(createCodeBlock(lesson.example.code));
@@ -92,7 +93,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       if (data.hint === 3) {
         const solution = document.createElement('pre');
         solution.className = 'q-code';
-        solution.textContent = solutionText(exercise);
+        solution.textContent = formatAnswer(exercise);
         hintText.append(solution);
       }
       if (hint) {
@@ -195,9 +196,12 @@ export function rewardMarkup(summary, earned, nextLabel, reviewRows = '') {
     </div>`;
 }
 
-function solutionText(exercise) {
-  const { answer, options, pairs, type } = exercise;
-  if (type === 'match') return answer.map((index, position) => options[position] + ' → ' + pairs[index]).join('\n');
+export function formatAnswer(exercise, answer = exercise.answer) {
+  const { options, pairs, type } = exercise;
+  if (answer === null) return 'No answer submitted';
+  if (type === 'match' && Array.isArray(answer)) {
+    return answer.map((index, position) => options[position] + ' → ' + (pairs[index] ?? '(unmatched)')).join('\n');
+  }
   if (Array.isArray(answer) && options) return answer.map(index => options[index]).join(type === 'construct' ? ' ' : '\n');
   if (Array.isArray(answer)) return answer.map((value, index) => 'Blank ' + (index + 1) + ' · ' + value).join('\n');
   if (typeof answer === 'number' && options) return options[answer];

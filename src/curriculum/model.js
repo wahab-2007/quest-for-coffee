@@ -1,10 +1,13 @@
-export function createCurriculum(lessons, challengeBank = {}) {
+export function createCurriculum(lessons, challengeBank = {}, practice = {}) {
   const sorted = lessons.toSorted((a, b) => a.week - b.week || a.id.localeCompare(b.id));
   const ordered = sorted.map((lesson, index) => {
     const previous = sorted[index - 1];
     const position = Number(lesson.id.split('-')[1]);
+    const applied = practice[lesson.id];
     return {
       ...lesson,
+      practiceDetail: applied?.detail,
+      exercises: [...lesson.exercises, ...(applied?.exercises ?? [])],
       prerequisites: lesson.prerequisites ?? (previous?.week === lesson.week ? [previous.id] : []),
       difficulty: position < 5 ? 'foundation' : position < 9 ? 'application' : 'consolidation',
     };
