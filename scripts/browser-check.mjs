@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { chromium } from 'playwright';
 import { readCurriculum } from './read-curriculum.mjs';
 import { runExerciseBrowserChecks } from '../tests/browser-exercises.mjs';
-import { completeBoss, completeLesson, freshSave } from '../src/systems/save.js';
+import { completeLesson, freshSave } from '../src/systems/save.js';
 
 const { byId, inWeek, exerciseIndex } = await readCurriculum();
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
@@ -35,18 +35,17 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true });
   observe(page, errors);
   await page.goto(url);
-  await page.getByRole('heading', { name: 'Quest for Coffee.' }).waitFor();
-  await screenshot(page, 'title');
-  await page.screenshot({ path: new URL('duck-close-up.png', output).pathname, clip: { x: 775, y: 475, width: 200, height: 175 } });
-  await button(page, 'New adventure').click();
-  await page.getByRole('button', { name: 'Interact' }).waitFor();
-  assert.equal(await page.locator('#campus').evaluate(el => getComputedStyle(el).cursor), 'auto');
-  await screenshot(page, 'jms');
-  await page.keyboard.down('d');
-  await page.waitForTimeout(70);
-  await page.keyboard.up('d');
-  await button(page, 'Map').click();
-  await button(page, 'Go to next checkpoint').click();
+  await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
+  assert.equal(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), 'auto');
+  assert.equal(await page.locator('.map-stop').count(), 9);
+  await screenshot(page, 'study-trail');
+  await button(page, 'Week 2, Boyd Orr Building').click();
+  await page.getByRole('heading', { name: 'Objects and state' }).waitFor();
+  assert.equal(await page.locator('[data-checkpoint="w2-01"]').isDisabled(), true);
+  await page.reload();
+  await page.getByRole('heading', { name: 'Objects and state' }).waitFor();
+  await button(page, 'Week 1, James McCune Smith Learning Hub').click();
+  await page.locator('[data-checkpoint="w1-01"]').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await screenshot(page, 'lesson');
   await button(page, 'Begin practice').click();
@@ -71,33 +70,28 @@ try {
   await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
   assert.match(await page.locator('.reward').innerText(), /6 \/ 6/);
   assert.equal(await page.locator('#hud-beans').innerText(), '95');
-  await button(page, 'Return to campus').click();
-  await button(page, 'Map').click();
+  await button(page, 'Return to map').click();
   assert.equal(await page.locator('[data-checkpoint="w1-02"]').first().isEnabled(), true);
   assert.equal(await page.locator('[data-checkpoint="w1-03"]').isDisabled(), true);
   await screenshot(page, 'campus-overview');
   await page.reload();
-  await page.getByRole('heading', { name: 'Campus checkpoints' }).waitFor();
+  await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
   assert.equal(await page.locator('#hud-beans').innerText(), '95');
 
-  await button(page, 'Close').click();
   await button(page, 'Revision').click();
   await page.getByText('Earlier mistakes · 1', { exact: true }).waitFor();
   await button(page, 'Close').click();
-  await page.keyboard.press('Escape');
   await button(page, 'Progress').click();
   await screenshot(page, 'progress');
   await button(page, 'Close').click();
-  await page.keyboard.press('Escape');
   await button(page, 'Settings').click();
   const pointer = page.getByLabel('Campus pointer');
   await pointer.selectOption('cone');
-  assert.match(await page.locator('#campus').evaluate(el => getComputedStyle(el).cursor), /^url/);
+  assert.match(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), /^url/);
   await pointer.selectOption('system');
-  assert.equal(await page.locator('#campus').evaluate(el => getComputedStyle(el).cursor), 'auto');
+  assert.equal(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), 'auto');
   const mute = page.getByLabel('Mute all audio');
   await mute.check();
-  await page.getByLabel('Lighting').selectOption('night');
   const exported = page.waitForEvent('download');
   await button(page, 'Export save').click();
   const file = await (await exported).path();
@@ -105,10 +99,8 @@ try {
   await page.getByText('Save imported.', { exact: true }).waitFor();
   assert.equal(await mute.isChecked(), true);
   await button(page, 'Close').click();
-  await screenshot(page, 'night');
 
-  await page.keyboard.press('Escape');
-  await button(page, 'Focus Mode').click();
+  await button(page, 'Continue course').click();
   const second = byId.get('w1-02');
   await page.getByRole('heading', { name: second.title }).waitFor();
   await button(page, 'Begin practice').click();
@@ -137,17 +129,10 @@ try {
   await page.getByRole('heading', { name: 'Examination results' }).waitFor();
   await page.getByText('Accuracy by concept').waitFor();
   assert.deepEqual(errors, [], 'Production journey has no failed requests or browser errors');
-  console.log('PASS production desktop: movement, lesson, mistake, hint, draft reload, reward, unlock, review, import/export, focus, library and examination.');
+  console.log('PASS production desktop: map selection and save, lesson, mistake, hint, draft reload, reward, unlock, review, import/export, library and examination.');
 
   const seeded = freshSave();
-  for (let week = 1; week <= 8; week++) {
-    if (week === 1) {
-      for (const lesson of inWeek(1)) completeLesson(seeded, lesson.id, { score: 6, total: 6, firstCorrect: 6 });
-    }
-    completeBoss(seeded, 'boss-' + week, { score: 10, total: 10 });
-  }
-  delete seeded.bosses['boss-1'];
-  seeded.mode = 'explore';
+  for (const lesson of inWeek(1)) completeLesson(seeded, lesson.id, { score: 6, total: 6, firstCorrect: 6 });
   const display = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   observe(display, errors);
   await display.addInitScript(value => {
@@ -167,64 +152,27 @@ try {
     await button(display, 'Check answer').click();
     await button(display, i === 9 ? 'Finish' : 'Continue').click();
   }
-  await display.getByRole('heading', { name: 'Challenge cleared' }).waitFor();
+  await display.getByRole('heading', { name: 'Assessment passed' }).waitFor();
   assert.match(await display.locator('.reward').innerText(), /\+250/);
-  await button(display, 'Close').click();
-  await button(display, 'Map').click();
-  assert.equal(await display.locator('[data-checkpoint="w2-01"]').last().isEnabled(), true);
-  await direct(display, 'shop');
-  await display.getByRole('heading', { name: 'Coffee shop' }).waitFor();
-  await display.locator('[data-purchase="mint"]').click();
-  await display.locator('[data-equip="mint"]').click();
-  await display.getByText('Equipped', { exact: true }).waitFor();
-  await screenshot(display, 'coffee-shop');
-  await button(display, 'Close').click();
-
+  await button(display, 'Return to map').click();
+  await button(display, 'Week 2, Boyd Orr Building').click();
+  assert.equal(await display.locator('[data-checkpoint="w2-01"]').isEnabled(), true);
   await display.close();
-  for (const [position, filename, title] of [
-    ['w2-01','boyd-orr','Boyd Orr Building'], ['w6-01','qmu','Queen Margaret Union'],
-    ['w9-03','gilbert-scott','Gilbert Scott Building'],
-  ]) {
-    const landmark = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-    observe(landmark, errors);
-    await landmark.addInitScript(value => localStorage.setItem('quest-for-coffee.save.v1', JSON.stringify(value)),
-      { ...seeded, position });
-    await direct(landmark, 'campus');
-    await landmark.locator('#area-card').getByText(title, { exact: true }).waitFor();
-    await screenshot(landmark, filename);
-    await landmark.close();
-  }
-
-  const interior = await browser.newPage({ viewport: { width: 1173, height: 823 }, deviceScaleFactor: 1.25 });
-  observe(interior, errors);
-  await interior.addInitScript(value => localStorage.setItem('quest-for-coffee.save.v1', JSON.stringify(value)),
-    { ...seeded, location: { room: 'jms', floor: 0, x: 224, y: 224 } });
-  await direct(interior, 'campus');
-  await interior.getByText('James McCune Smith Learning Hub · Interior', { exact: true }).waitFor();
-  const aligned = await interior.locator('#campus').evaluate(canvas => {
-    const ratio = canvas.getBoundingClientRect().width * devicePixelRatio / canvas.width;
-    return Math.abs(ratio - Math.round(ratio)) < .001;
-  });
-  assert.equal(aligned, true, 'world pixels scale by a whole number of physical pixels');
-  await screenshot(interior, 'jms-interior');
-  await interior.keyboard.press('e');
-  await interior.locator('#area-card').getByText('James McCune Smith Learning Hub', { exact: true }).waitFor();
-  await interior.close();
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   observe(mobile, errors);
   await mobile.goto(url);
-  await button(mobile, 'New adventure').tap();
-  await mobile.getByRole('button', { name: 'Move up' }).waitFor();
+  await mobile.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
   await screenshot(mobile, 'mobile-campus');
-  await button(mobile, 'Interact').tap();
+  await button(mobile, 'Week 1, James McCune Smith Learning Hub').tap();
+  await mobile.locator('[data-checkpoint="w1-01"]').tap();
   await mobile.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await screenshot(mobile, 'mobile-lesson');
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await mobile.close();
   assert.deepEqual(errors, [], 'Screens and mobile loading without browser errors or missing assets');
   await runExerciseBrowserChecks(browser, url);
-  console.log('PASS production mobile and landmarks; all 14 interaction formats passed the isolated browser fixture.');
+  console.log('PASS production mobile, map checkpoints and assessment gating; all 14 interaction formats passed the isolated browser fixture.');
 } finally {
   await browser?.close();
   server?.kill();

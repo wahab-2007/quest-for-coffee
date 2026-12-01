@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
@@ -14,7 +16,6 @@
     "test:browser": "node scripts/browser-check.mjs"
   },
   "dependencies": {
-    "@fontsource/pixelify-sans": "5.3.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0"
   },
   "devDependencies": {

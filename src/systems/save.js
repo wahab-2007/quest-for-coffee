@@ -51,6 +51,7 @@ export function freshSave() {
       reducedMotion: false, contrast: false, textSize: 'normal', weather: 'off', lighting: 'cycle',
     },
     position: 'w1-01',
+    mapWeek: undefined,
     location: undefined,
     mode: 'adventure',
     stats: {
@@ -148,6 +149,7 @@ export function importSave(text) {
   save.settings.weather = choose(raw.settings.weather, ['off', 'auto', 'clear', 'rain', 'wind', 'leaves'], 'off');
   save.settings.lighting = choose(raw.settings.lighting, ['auto', 'cycle', 'morning', 'afternoon', 'day', 'sunset', 'night'], 'cycle');
   save.position = safeKey(raw.position) ? raw.position : save.position;
+  save.mapWeek = Number.isInteger(raw.mapWeek) && raw.mapWeek >= 1 && raw.mapWeek <= 9 ? raw.mapWeek : undefined;
   save.location = sanitiseLocation(raw.location);
   save.mode = choose(raw.mode, ['adventure', 'explore', 'focus'], save.mode);
   for (const metric of ['sessions', 'studyMs', 'answers', 'correct', 'firstAnswers', 'firstCorrect', 'debugCorrect', 'reviews', 'streakDays']) {

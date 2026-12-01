@@ -1,6 +1,6 @@
 # Quest for Coffee
 
-Explore a fictionalised Gilmorehill campus as a blue rubber duck. Learn Java through 108 IOOP2 checkpoints, nine weekly challenges and a final course challenge. Earn coffee beans as you study, revisit difficult concepts in the library, and spend beans on cosmetics without losing lifetime experience.
+Follow an illustrated Gilmorehill study trail through 108 Java lessons, nine weekly assessments and a cumulative final. Earn coffee beans as you study and revisit difficult concepts in the Java library.
 
 ## Play locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Use WASD, the arrow keys or click/tap to move. Press **E** to interact, **M** for the adventure map and **Esc** for pause. Touch devices also have movement and interaction buttons. Focus Mode goes straight to the next checkpoint. Free Exploration opens the whole campus while lesson progression retains its prerequisites.
+Open the URL printed by Vite. Select a numbered campus stop to see its checkpoints, or choose **Continue course** to open the next lesson or assessment. You can view every landmark at any time. Completing lessons and passing assessments unlocks further study.
 
 Save data stays in your browser. Use **Settings → Export save** to take it to another browser or device. Import replaces the current save. The game checks curated answers locally and shows precomputed traces. It has no live Java runtime or backend.
 
@@ -31,7 +31,7 @@ The Java checks require a full JDK. They compile with `--release 17` and run wit
 
 ## Deploy
 
-The build is static and uses the `/quest-for-coffee/` base path. The GitHub Actions workflow tests pushes to `codex` and `main` and uploads the build and browser screenshots. For production deployment after approved integration, select **GitHub Actions** in **Settings → Pages**, then manually run **Verify and build** from `main`. The Pages deployment job is gated to a manual run from that branch.
+The build is static and uses the `/quest-for-coffee/` base path. The GitHub Actions workflow tests pushes to `codex` and `main` and uploads the build and browser screenshots. To deploy a push to `main`, select **GitHub Actions** in **Settings → Pages**, then manually run **Verify and build** from `main`. The Pages deployment job is gated to a manual run from that branch.
 
 ## Learn about the project
 
