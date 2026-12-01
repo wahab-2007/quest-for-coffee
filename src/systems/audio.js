@@ -13,23 +13,6 @@ const phrases = {
   correct: [[64, 0, 0.15], [67, 0.055, 0.22], [72, 0.105, 0.27], [76, 0.15, 0.25, 0.24]],
   incorrect: [[56, 0, 0.12, 0.25], [53, 0.06, 0.17, 0.26]],
   question: [[67, 0, 0.07], [69, 0.045, 0.15]],
-  lesson: [[60, 0, 0.22], [65, 0.09, 0.23], [69, 0.19, 0.32], [72, 0.29, 0.5], [77, 0.4, 0.42, 0.24]],
-  bean: [[76, 0, 0.1, 0.5], [88, 0.012, 0.09, 0.15]],
-  beans: [[74, 0, 0.13], [77, 0.08, 0.13], [81, 0.15, 0.16], [86, 0.23, 0.2]],
-  level: [[60, 0, 0.22], [65, 0.06, 0.24], [69, 0.13, 0.28], [72, 0.19, 0.3], [77, 0.25, 0.42], [81, 0.35, 0.43]],
-  chest: [[42, 0, 0.17, 0.22], [55, 0.06, 0.17], [62, 0.14, 0.22], [71, 0.22, 0.45], [74, 0.28, 0.49]],
-  item: [[79, 0, 0.13], [83, 0.065, 0.2]],
-  purchase: [[62, 0, 0.13], [69, 0.1, 0.13], [76, 0.18, 0.25]],
-  unlock: [[48, 0, 0.3], [57, 0.15, 0.32], [62, 0.29, 0.46], [66, 0.36, 0.4], [69, 0.44, 0.54]],
-  step: [[41, 0, 0.037, 0.16]],
-  doorOpen: [[42, 0, 0.12, 0.18], [47, 0.07, 0.16, 0.2], [52, 0.13, 0.21, 0.12]],
-  doorClose: [[49, 0, 0.13, 0.18], [40, 0.085, 0.1, 0.24]],
-  bossHit: [[46, 0, 0.11], [69, 0.045, 0.17], [72, 0.09, 0.19]],
-  bossWin: [[48, 0, 0.31], [60, 0.1, 0.29], [65, 0.23, 0.29], [72, 0.36, 0.55], [77, 0.46, 0.66]],
-  achievement: [[69, 0, 0.16], [73, 0.085, 0.2], [76, 0.17, 0.28], [81, 0.28, 0.42]],
-  brew: [[42, 0, 0.22, 0.14], [39, 0.16, 0.39, 0.1]],
-  pour: [[50, 0.03, 0.17, 0.12], [47, 0.17, 0.26, 0.09]],
-  cup: [[67, 0, 0.07], [87, 0.014, 0.125, 0.22]],
   page: [[54, 0, 0.035, 0.09], [58, 0.059, 0.045, 0.11]],
 };
 
@@ -39,22 +22,13 @@ const textures = {
   menuClose: [0.17, 540, 0.034],
   typing: [0.043, 1900, 0.048],
   incorrect: [0.13, 430, 0.022],
-  chest: [0.21, 960, 0.064],
-  purchase: [0.12, 2500, 0.032],
-  step: [0.065, 410, 0.042],
-  doorOpen: [0.22, 630, 0.043],
-  doorClose: [0.18, 400, 0.052],
-  bossHit: [0.12, 620, 0.05],
-  brew: [0.58, 1000, 0.06],
-  pour: [0.4, 1750, 0.062],
-  cup: [0.042, 880, 0.045],
   page: [0.24, 1900, 0.046],
 };
 
 // Original eight-bar instrumentals. Subdivisions give the chords, pocket drums
 // and sparse upper motif independent entrances, including deliberately empty bars.
 const cues = {
-  campus: {
+  course: {
     bpm: 78, swing: .075,
     chords: [[45, 55, 59, 62, 65], [43, 53, 57, 62, 64], [40, 52, 55, 59, 62], [41, 52, 57, 60, 67]],
     hooks: { 5: 74, 11: 69, 19: 67, 30: 72, 36: 71, 43: 65, 55: 69 },
@@ -80,13 +54,13 @@ const cues = {
   },
 };
 const themes = {
-  campus: cues.campus, coffee: cues.coffee, library: cues.calm, lesson: cues.calm,
-  night: cues.calm, lab: cues.campus, boss: cues.challenge, final: cues.challenge,
+  course: cues.course, revision: cues.coffee, lesson: cues.calm,
+  boss: cues.challenge, final: cues.challenge,
 };
 
 const ambienceLayers = {
-  campus: [420, 0.11],
-  library: [245, 0.046],
+  course: [250, 0.052],
+  revision: [245, 0.046],
   coffee: [750, 0.095],
   night: [310, 0.087],
   lab: [195, 0.083],
@@ -95,8 +69,8 @@ const ambienceLayers = {
   quiet: [180, 0.033],
 };
 
-const sceneAmbience = { lesson: 'quiet', boss: 'lab', final: 'campus' };
-const hold = { hover: 165, typing: 65, step: 115, dialogue: 110, incorrect: 180 };
+const sceneAmbience = { lesson: 'quiet', boss: 'lab', final: 'quiet' };
+const hold = { hover: 165, typing: 65, dialogue: 110, incorrect: 180 };
 
 const volume = value => Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
 const frequency = note => 440 * 2 ** ((note - 69) / 12);
@@ -107,7 +81,7 @@ export function createAudio(initialSettings = {}) {
   let channels;
   let staticNoise;
   let timer;
-  let currentScene = 'campus';
+  let currentScene = 'course';
   let currentWeather = 'off';
   let melodyStep = 0;
   let melodyTime = 0;
@@ -226,17 +200,9 @@ export function createAudio(initialSettings = {}) {
     }
     if (settings.ambience <= 0 || now < nextDetail) return;
     nextDetail = now + 3.5 + Math.random() * 7;
-    if (currentScene === 'campus' && currentWeather !== 'rain') {
-      const pitch = 84 + Math.round(Math.random() * 4);
-      note(channels.ambience, pitch, now, 0.1, 0.035, 'sine', 0.005);
-      note(channels.ambience, pitch + 3, now + 0.11, 0.13, 0.026, 'sine', 0.006);
-      noiseVoice(channels.ambience, now + 0.5, 0.11, 300, 0.024);
-      noiseVoice(channels.ambience, now + 0.72, 0.12, 330, 0.022);
-    } else if (currentScene === 'coffee') {
-      noiseVoice(channels.ambience, now, 0.22, 400, 0.046);
-      note(channels.ambience, 77, now + 0.3, 0.185, 0.025, 'sine');
-    } else if (currentScene === 'library') {
-      noiseVoice(channels.ambience, now, 0.29, 1000, 0.031);
+    if (currentScene === 'course') {
+      note(channels.ambience, 78, now, .72, .024, 'sine', .19);
+      note(channels.ambience, 85, now + .16, .9, .016, 'sine', .22);
     }
   }
 
@@ -326,7 +292,7 @@ export function createAudio(initialSettings = {}) {
       lastPlayback.set(name, now);
       const when = now + 0.003;
       for (const [pitch, offset, length, strength = 0.36] of phrases[name]) {
-        const shift = name === 'typing' || name === 'step' ? (Math.random() - 0.5) * 3 : 0;
+        const shift = name === 'typing' ? (Math.random() - 0.5) * 3 : 0;
         note(channels.sfx, pitch + shift, when + offset, length, strength, offset > 0.06 ? 'sine' : 'triangle');
       }
       if (textures[name]) noiseVoice(channels.sfx, when, ...textures[name]);

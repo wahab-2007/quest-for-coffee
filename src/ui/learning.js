@@ -1,5 +1,5 @@
 import { createCodeBlock, mountExercise } from '../exercises/index.js';
-import { bean, escape } from './shell.js';
+import { escape } from './shell.js';
 
 export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, ui }) {
   const total = questions.length;
@@ -182,17 +182,16 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
   return { dispose };
 }
 
-export function rewardMarkup(summary, earned, nextLabel, reviewRows = '') {
+export function resultsMarkup(summary, nextLabel, reviewRows = '') {
   return `
-    <div class="stats-grid reward">
+    <div class="stats-grid results">
       <div class="tile"><small>Score</small><strong class="big">${summary.score} / ${summary.total}</strong></div>
       <div class="tile"><small>First-attempt accuracy</small><strong class="big">${Math.round(100 * summary.firstCorrect / summary.total)}%</strong></div>
-      <div class="tile"><small>Beans earned</small><strong class="big">${bean} +${earned}</strong></div>
     </div>
     ${reviewRows}
     <div class="panel-actions">
       ${nextLabel ? `<button class="button primary" data-action="next">${escape(nextLabel)} <span aria-hidden="true">→</span></button>` : ''}
-      <button class="button" data-action="close">Return to map</button>
+      <button class="button" data-action="close">Course route</button>
     </div>`;
 }
 

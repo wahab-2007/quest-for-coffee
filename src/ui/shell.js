@@ -1,4 +1,3 @@
-export const bean = '<i class="bean" aria-hidden="true"></i>';
 export const escape = (value = '') => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -7,20 +6,21 @@ export function shell(boardMarkup) {
   return `
     <main class="game" id="game">
       <header class="app-header">
-        <a class="wordmark" href="#campus">${bean}<span>Quest for Coffee</span></a>
+        <a class="wordmark" href="#"><span class="orbit-mark" aria-hidden="true"></span>Astro Java</a>
         <nav aria-label="Study tools">
           <button class="nav-link" data-action="revision">Revision</button>
-          <button class="nav-link" data-action="library">Java library</button>
-          <button class="nav-link" data-action="progress">Progress</button>
+          <button class="nav-link" data-action="library">Reference</button>
+          <button class="nav-link" data-action="exam">Exams</button>
           <button class="nav-link" data-action="settings">Settings</button>
         </nav>
-        <div id="hud-stats" class="hud-stats" aria-label="Course progress"></div>
       </header>
       <div class="app-content">
         <div class="page-intro">
-          <div><p class="eyebrow">COMPSCI 2001 · IOOP2</p><h1 id="map-title" tabindex="-1">Gilmorehill study trail</h1>
-          <p class="intro">Choose a week, then select a square on the trail to open a lesson.</p></div>
-          <button class="button primary" id="next-checkpoint" data-action="next-checkpoint">Continue course <span aria-hidden="true">→</span></button>
+          <div><p class="eyebrow">COMPSCI 2001 · IOOP2</p><h1 id="map-title" tabindex="-1">Java study route</h1></div>
+          <div class="course-actions">
+            <p id="course-progress" class="muted"></p>
+            <button class="button primary" id="next-checkpoint" data-action="next-checkpoint">Continue course <span aria-hidden="true">↓</span></button>
+          </div>
         </div>
         ${boardMarkup}
       </div>
@@ -33,10 +33,6 @@ export function shell(boardMarkup) {
       </dialog>
       <div id="toast" class="toast" aria-live="polite" role="status"></div>
     </main>`;
-}
-
-export function displayNumber(value) {
-  return Number(value || 0).toLocaleString('en-GB');
 }
 
 export function downloadJson(json, filename) {

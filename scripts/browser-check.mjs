@@ -35,24 +35,21 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true });
   observe(page, errors);
   await page.goto(url);
-  await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
+  await page.getByRole('heading', { name: 'Java study route' }).waitFor();
   assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), 'dark');
-  assert.equal(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), 'auto');
-  assert.equal(await page.locator('.map-week').count(), 9);
-  assert.equal(await page.locator('.map-stop').count(), 13);
+  assert.equal(await page.locator('.course-week').count(), 9);
+  assert.equal(await page.locator('.checkpoint').count(), 118);
+  assert.equal(await page.locator('canvas').count(), 0);
   assert.equal(await gate(page, 'w1-01').getAttribute('aria-current'), 'step');
   assert.equal(await gate(page, 'w1-02').isDisabled(), true);
-  await screenshot(page, 'study-trail', { fullPage: true });
-  await button(page, 'Week 9, Generics and lambdas').click();
-  assert.equal(await page.locator('.map-stop').count(), 14);
   assert.equal(await gate(page, 'final').isDisabled(), true);
-  await button(page, 'Week 2, Objects and state').click();
-  await page.getByRole('heading', { name: 'Objects and state' }).waitFor();
+  assert.equal(await page.locator('#course-progress').innerText(), '0 / 108 lessons complete');
+  await screenshot(page, 'astro-route', { fullPage: true });
+  const weekTwo = page.locator('.course-week[data-week="2"]');
+  assert.equal(await weekTwo.getAttribute('open'), null);
+  await weekTwo.locator('summary').click();
+  assert.equal(await gate(page, 'w2-01').isVisible(), true);
   assert.equal(await gate(page, 'w2-01').isDisabled(), true);
-  assert.equal(await page.locator('.map-stop[aria-current="step"]').count(), 0);
-  await page.reload();
-  await page.getByRole('heading', { name: 'Objects and state' }).waitFor();
-  await button(page, 'Week 1, Java foundations').click();
   await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
@@ -86,32 +83,21 @@ try {
     await button(page, index === exercises.length - 1 ? 'Finish' : 'Continue').click();
   }
   await page.getByRole('heading', { name: 'Lesson complete' }).waitFor();
-  assert.ok((await page.locator('.reward').innerText()).includes(`${exercises.length} / ${exercises.length}`));
-  const expectedBeans = String(40 + 10 * (exercises.length - 2) + 5 * 2);
-  assert.equal(await page.locator('#hud-beans').innerText(), expectedBeans);
-  await button(page, 'Return to map').click();
-  assert.equal(await gate(page, 'w1-01').getAttribute('data-state'), 'complete');
+  assert.ok((await page.locator('.results').innerText()).includes(`${exercises.length} / ${exercises.length}`));
+  assert.doesNotMatch(await page.locator('.results').innerText(), /beans|XP/i);
+  await button(page, 'Course route').click();
+  assert.match(await gate(page, 'w1-01').getAttribute('data-state'), /completed|revision/);
   assert.equal(await gate(page, 'w1-02').getAttribute('aria-current'), 'step');
   assert.equal(await gate(page, 'w1-02').isEnabled(), true);
   assert.equal(await gate(page, 'w1-03').isDisabled(), true);
-  await screenshot(page, 'trail-progress');
   await page.reload();
-  await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
-  assert.equal(await page.locator('#hud-beans').innerText(), expectedBeans);
+  await page.getByRole('heading', { name: 'Java study route' }).waitFor();
+  assert.equal(await page.locator('#course-progress').innerText(), '1 / 108 lessons complete');
 
   await button(page, 'Revision').click();
   await page.getByText('Earlier mistakes · 2', { exact: true }).waitFor();
   await button(page, 'Close').click();
-  await button(page, 'Progress').click();
-  await screenshot(page, 'progress');
-  await button(page, 'Close').click();
   await button(page, 'Settings').click();
-  const pointer = page.getByLabel('Campus pointer');
-  await pointer.selectOption('cone');
-  assert.match(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), /^url/);
-  assert.match(await gate(page, 'w1-02').evaluate(el => getComputedStyle(el).cursor), /^url/);
-  await pointer.selectOption('system');
-  assert.equal(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), 'auto');
   const mute = page.getByLabel('Mute all audio');
   await mute.check();
   const exported = page.waitForEvent('download');
@@ -142,8 +128,9 @@ try {
   await page.getByLabel('Find a Java concept').fill('wildcards');
   assert.ok(await page.locator('#reference-results details').count());
   await screenshot(page, 'library');
+  await button(page, 'Close').click();
 
-  await direct(page, 'exam');
+  await button(page, 'Exams').click();
   await button(page, 'Start examination').click();
   await page.getByRole('heading', { name: 'IOOP2 examination' }).waitFor();
   assert.equal(await button(page, 'Check answer').count(), 0);
@@ -155,7 +142,7 @@ try {
   await review.getByText('No answer submitted', { exact: true }).waitFor();
   await review.getByText('Correct answer', { exact: true }).waitFor();
   assert.deepEqual(errors, [], 'Production journey has no failed requests or browser errors');
-  console.log('PASS production desktop: map selection and save, lesson, mistake, hint, draft reload, reward, unlock, review, import/export, library and examination.');
+  console.log('PASS production desktop: linear course route and save, lesson, mistake, hint, draft reload, completion, unlock, review, import/export, library and examination.');
 
   const seeded = freshSave();
   for (const lesson of inWeek(1)) completeLesson(seeded, lesson.id, { score: 6, total: 6, firstCorrect: 6 });
@@ -169,7 +156,7 @@ try {
   await display.goto(url);
   assert.equal(await gate(display, 'boss-1').getAttribute('aria-current'), 'step');
   await gate(display, 'boss-1').click();
-  await button(display, 'Guided challenge').click();
+  await button(display, 'Guided practice').click();
   await display.locator('.q-exercise').waitFor();
   await screenshot(display, 'weekly-challenge');
   for (let i = 0; i < 10; i++) {
@@ -181,10 +168,10 @@ try {
     await button(display, i === 9 ? 'Finish' : 'Continue').click();
   }
   await display.getByRole('heading', { name: 'Assessment passed' }).waitFor();
-  assert.match(await display.locator('.reward').innerText(), /\+250/);
-  await button(display, 'Return to map').click();
-  assert.equal(await gate(display, 'boss-1').getAttribute('data-state'), 'complete');
-  await button(display, 'Week 2, Objects and state').click();
+  assert.match(await display.locator('.results').innerText(), /10 \/ 10/);
+  await button(display, 'Course route').click();
+  assert.equal(await gate(display, 'boss-1').getAttribute('data-state'), 'perfect');
+  assert.equal(await gate(display, 'w2-01').isVisible(), true);
   assert.equal(await gate(display, 'w2-01').isEnabled(), true);
   assert.equal(await gate(display, 'w2-01').getAttribute('aria-current'), 'step');
   await display.close();
@@ -192,19 +179,17 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   observe(mobile, errors);
   await mobile.goto(url);
-  await mobile.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
-  await screenshot(mobile, 'mobile-campus');
-  const toolbar = mobile.getByRole('navigation', { name: 'Study tools' });
-  assert.equal(await toolbar.evaluate(el => getComputedStyle(el).position), 'fixed');
-  await button(mobile, 'Week 1, Java foundations').tap();
+  await mobile.getByRole('heading', { name: 'Java study route' }).waitFor();
+  assert.ok((await mobile.getByRole('link', { name: 'Astro Java' }).boundingBox()).y >= 0);
+  await screenshot(mobile, 'astro-mobile');
   await gate(mobile, 'w1-01').tap();
   await mobile.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
-  await screenshot(mobile, 'mobile-lesson');
+  await screenshot(mobile, 'astro-mobile-lesson');
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await mobile.close();
   assert.deepEqual(errors, [], 'Screens and mobile loading without browser errors or missing assets');
   await runExerciseBrowserChecks(browser, url);
-  console.log('PASS production mobile, map checkpoints and assessment gating; all 14 interaction formats passed the isolated browser fixture.');
+  console.log('PASS production mobile, course checkpoints and assessment gating; all 14 interaction formats passed the isolated browser fixture.');
 } finally {
   await browser?.close();
   server?.kill();
@@ -238,7 +223,7 @@ async function waitForSite() {
 }
 
 function gate(page, id) {
-  return page.locator(`.map-stop[data-checkpoint="${id}"]`);
+  return page.locator(`.checkpoint[data-checkpoint="${id}"]`);
 }
 
 function exerciseBox(page) {
