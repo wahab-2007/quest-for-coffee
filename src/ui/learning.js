@@ -27,7 +27,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
         ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${escape(lesson.practiceDetail)}</p></aside>` : ''}
         <p class="muted">Source reference · ${escape(lesson.source)}</p>
         <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span aria-hidden="true">→</span></button></div>`;
-      panel.querySelector('#worked-code').append(createCodeBlock(lesson.example.code));
+      mountWorkedCode(panel.querySelector('#worked-code'), lesson.example.code);
       panel.querySelector('#practice').onclick = () => { data.step = 0; ui.save(data); paint(); focusQuestion(); };
       return;
     }
@@ -180,6 +180,42 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
   }
 
   return { dispose };
+}
+
+function mountWorkedCode(container, source) {
+  const block = createCodeBlock(source);
+  const tools = document.createElement('div');
+  tools.className = 'q-editor-tools';
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  const copy = document.createElement('button');
+  copy.className = 'button compact';
+  copy.type = 'button';
+  copy.textContent = 'Copy code';
+  tools.append(status, copy);
+  container.append(block, tools);
+
+  copy.addEventListener('click', async () => {
+    status.textContent = '';
+    try {
+      await navigator.clipboard.writeText(source);
+      status.textContent = 'Java code copied.';
+    } catch {
+      if (!block.isConnected) return;
+      const selection = window.getSelection();
+      if (!selection) {
+        status.textContent = 'Select the code and copy it manually.';
+        return;
+      }
+      const code = block.querySelector('code');
+      code.parentElement.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = 'Code selected. Copy it using your device’s copy command.';
+    }
+  });
 }
 
 export function resultsMarkup(summary, nextLabel, reviewRows = '') {
