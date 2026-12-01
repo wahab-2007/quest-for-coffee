@@ -36,16 +36,24 @@ try {
   observe(page, errors);
   await page.goto(url);
   await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
+  assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), 'dark');
   assert.equal(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), 'auto');
-  assert.equal(await page.locator('.map-stop').count(), 9);
-  await screenshot(page, 'study-trail');
-  await button(page, 'Week 2, Boyd Orr Building').click();
+  assert.equal(await page.locator('.map-week').count(), 9);
+  assert.equal(await page.locator('.map-stop').count(), 13);
+  assert.equal(await gate(page, 'w1-01').getAttribute('aria-current'), 'step');
+  assert.equal(await gate(page, 'w1-02').isDisabled(), true);
+  await screenshot(page, 'study-trail', { fullPage: true });
+  await button(page, 'Week 9, Generics and lambdas').click();
+  assert.equal(await page.locator('.map-stop').count(), 14);
+  assert.equal(await gate(page, 'final').isDisabled(), true);
+  await button(page, 'Week 2, Objects and state').click();
   await page.getByRole('heading', { name: 'Objects and state' }).waitFor();
-  assert.equal(await page.locator('[data-checkpoint="w2-01"]').isDisabled(), true);
+  assert.equal(await gate(page, 'w2-01').isDisabled(), true);
+  assert.equal(await page.locator('.map-stop[aria-current="step"]').count(), 0);
   await page.reload();
   await page.getByRole('heading', { name: 'Objects and state' }).waitFor();
-  await button(page, 'Week 1, James McCune Smith Learning Hub').click();
-  await page.locator('[data-checkpoint="w1-01"]').click();
+  await button(page, 'Week 1, Java foundations').click();
+  await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
   await screenshot(page, 'lesson');
@@ -82,9 +90,11 @@ try {
   const expectedBeans = String(40 + 10 * (exercises.length - 2) + 5 * 2);
   assert.equal(await page.locator('#hud-beans').innerText(), expectedBeans);
   await button(page, 'Return to map').click();
-  assert.equal(await page.locator('[data-checkpoint="w1-02"]').first().isEnabled(), true);
-  assert.equal(await page.locator('[data-checkpoint="w1-03"]').isDisabled(), true);
-  await screenshot(page, 'campus-overview');
+  assert.equal(await gate(page, 'w1-01').getAttribute('data-state'), 'complete');
+  assert.equal(await gate(page, 'w1-02').getAttribute('aria-current'), 'step');
+  assert.equal(await gate(page, 'w1-02').isEnabled(), true);
+  assert.equal(await gate(page, 'w1-03').isDisabled(), true);
+  await screenshot(page, 'trail-progress');
   await page.reload();
   await page.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
   assert.equal(await page.locator('#hud-beans').innerText(), expectedBeans);
@@ -99,6 +109,7 @@ try {
   const pointer = page.getByLabel('Campus pointer');
   await pointer.selectOption('cone');
   assert.match(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), /^url/);
+  assert.match(await gate(page, 'w1-02').evaluate(el => getComputedStyle(el).cursor), /^url/);
   await pointer.selectOption('system');
   assert.equal(await page.locator('.map-frame').evaluate(el => getComputedStyle(el).cursor), 'auto');
   const mute = page.getByLabel('Mute all audio');
@@ -155,7 +166,9 @@ try {
     sessionStorage.setItem('seeded', 'true');
     localStorage.setItem('quest-for-coffee.save.v1', JSON.stringify(value));
   }, seeded);
-  await direct(display, 'boss/boss-1');
+  await display.goto(url);
+  assert.equal(await gate(display, 'boss-1').getAttribute('aria-current'), 'step');
+  await gate(display, 'boss-1').click();
   await button(display, 'Guided challenge').click();
   await display.locator('.q-exercise').waitFor();
   await screenshot(display, 'weekly-challenge');
@@ -170,8 +183,10 @@ try {
   await display.getByRole('heading', { name: 'Assessment passed' }).waitFor();
   assert.match(await display.locator('.reward').innerText(), /\+250/);
   await button(display, 'Return to map').click();
-  await button(display, 'Week 2, Boyd Orr Building').click();
-  assert.equal(await display.locator('[data-checkpoint="w2-01"]').isEnabled(), true);
+  assert.equal(await gate(display, 'boss-1').getAttribute('data-state'), 'complete');
+  await button(display, 'Week 2, Objects and state').click();
+  assert.equal(await gate(display, 'w2-01').isEnabled(), true);
+  assert.equal(await gate(display, 'w2-01').getAttribute('aria-current'), 'step');
   await display.close();
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -179,8 +194,10 @@ try {
   await mobile.goto(url);
   await mobile.getByRole('heading', { name: 'Gilmorehill study trail' }).waitFor();
   await screenshot(mobile, 'mobile-campus');
-  await button(mobile, 'Week 1, James McCune Smith Learning Hub').tap();
-  await mobile.locator('[data-checkpoint="w1-01"]').tap();
+  const toolbar = mobile.getByRole('navigation', { name: 'Study tools' });
+  assert.equal(await toolbar.evaluate(el => getComputedStyle(el).position), 'fixed');
+  await button(mobile, 'Week 1, Java foundations').tap();
+  await gate(mobile, 'w1-01').tap();
   await mobile.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await screenshot(mobile, 'mobile-lesson');
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -201,9 +218,9 @@ async function direct(page, path) {
   await page.goto(new URL('#' + path, url).href);
 }
 
-async function screenshot(page, name) {
+async function screenshot(page, name, options = {}) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await page.screenshot({ path: new URL(name + '.png', output).pathname, animations: 'disabled' });
+  await page.screenshot({ ...options, path: new URL(name + '.png', output).pathname, animations: 'disabled' });
 }
 
 function observe(page, errors) {
@@ -218,6 +235,10 @@ async function waitForSite() {
     await new Promise(resolve => setTimeout(resolve, 125));
   }
   throw new Error('Production build did not respond at ' + url);
+}
+
+function gate(page, id) {
+  return page.locator(`.map-stop[data-checkpoint="${id}"]`);
 }
 
 function exerciseBox(page) {
