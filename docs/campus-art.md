@@ -1,19 +1,7 @@
 # Gilmorehill study trail
 
-Nine selectable landmarks follow the order of the IOOP2 course. The study route uses a schematic campus layout. Selecting a landmark opens its checkpoint list. The list reflects the same lesson and assessment prerequisites as the previous version.
+Choose from nine weekly trails. Each trail shows twelve Java lesson checkpoints and a weekly assessment. Week 9 also includes the cumulative final. A blue square marks the next checkpoint. Green squares mark completed checkpoints, and a small lock indicates a checkpoint whose prerequisite is still pending.
 
-| Landmark | Illustration cues |
-| --- | --- |
-| James McCune Smith Learning Hub | Curved bands of terracotta fins, pale end towers and a glazed ground floor |
-| Boyd Orr Building | Concrete teaching tower with long horizontal bands |
-| University Library | Ribbed tower with stacked floors and a low entrance |
-| The Quadrangles | Open lawns and paths between sandstone wings |
-| Fraser Building | Modern student services building with a glazed frontage |
-| Queen Margaret Union | Low masonry and a recessed glazed entrance |
-| Glasgow University Union | Historic stone building, pitched roof and corner turret |
-| The Cloisters | Sandstone columns and repeated ribbed arches |
-| Gilbert Scott Building | Gothic main building with a high tower, lancet windows and spire |
+Click or tap a checkpoint to open it. The checklist beside the trail gives its title and state. The settings menu offers a standard system pointer and a traffic cone pointer for desktop.
 
-The JMS illustration uses the street-level photo supplied by the project owner. The cloud proxy blocked the [official campus maps](https://www.gla.ac.uk/explore/maps/), [university JMS page](https://www.gla.ac.uk/myglasgow/jamesmccunesmith/), [architect’s project page](https://www.hassellstudio.com/project/james-mccune-smith-learning-hub) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:James_McCune_Smith_Learning_Hub). The other landmarks use the available architectural descriptions and are stylised.
-
-The illustrations are original Canvas paths rendered at the browser’s display density. The numbered landmarks are HTML buttons with accessible names and selection states.
+The artwork uses a low-resolution Canvas scaled with pixel rendering. Original stone paths, pines and ponds use three terrain palettes across the course. HTML buttons placed over the artwork support mouse, touch and keyboard. The app and lesson screens use a GitHub Dark palette.

@@ -1,6 +1,6 @@
 # Quest for Coffee
 
-Follow an illustrated Gilmorehill study trail through 108 Java lessons, nine weekly assessments and a cumulative final. Each lesson connects a worked Java example to a practical scenario. Predict what programs print, learn from explanations for individual choices, and revisit difficult concepts in the Java library.
+Follow a pixel-art Gilmorehill study trail through 108 Java lessons, nine weekly assessments and a cumulative final. Each lesson connects a worked Java example to a practical scenario. Predict what programs print, learn from explanations for individual choices, and revisit difficult concepts in the Java library.
 
 ## Play locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Select a numbered campus stop to see its checkpoints, or choose **Continue course** to open the next lesson or assessment. You can view every landmark at any time. Completing lessons and passing assessments unlocks further study.
+Open the URL printed by Vite. Choose a week and click or tap a square on its trail to open the checkpoint. **Continue course** opens the next available lesson or assessment. Lessons unlock in sequence, and passing the weekly assessment opens the next trail.
 
 Save data stays in your browser. Use **Settings → Export save** to take it to another browser or device. Import replaces the current save. The game checks curated answers locally and shows precomputed traces. It has no live Java runtime or backend.
 
@@ -37,5 +37,5 @@ The build is static and uses the `/quest-for-coffee/` base path. The GitHub Acti
 
 - [Development status](docs/DEVELOPMENT_STATUS.md)
 - [Reference research](docs/development-references.md)
-- [Campus art and layout](docs/campus-art.md)
+- [Trail art and navigation](docs/campus-art.md)
 - Curriculum coverage for [Weeks 1–3](docs/curriculum-01-03.md), [Weeks 4–6](docs/curriculum-04-06.md), and [Weeks 7–9](docs/curriculum-07-09.md)

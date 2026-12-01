@@ -10,4 +10,4 @@ The requested [W3Schools Adventure demo](https://www.w3schools.com/adventure/dem
 
 ## Campus
 
-The network proxy also blocked the official [campus maps](https://www.gla.ac.uk/explore/maps/), [campus directions](https://www.gla.ac.uk/explore/visit/undergraduate/opendays/gettingaroundcampus/), [University Gardens tour](https://www.gla.ac.uk/explore/visit/campustours/prospectivestudents/studentsselfguided/universitygardens/) and [James McCune Smith Learning Hub page](https://www.gla.ac.uk/myglasgow/jamesmccunesmith/). The stylised map compresses geography and uses the specification's descriptions of the landmarks. It is a fictional study setting. External visual fidelity has limited independent verification.
+Glasgow campus names identify the weekly course sections. The current trails depict fictional terrain. The [university campus maps](https://www.gla.ac.uk/explore/maps/) show the real layout.
