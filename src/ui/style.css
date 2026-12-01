@@ -58,34 +58,6 @@ code, pre { font-family: ui-monospace, monospace; }
 .button.danger { color: var(--danger); border-color: #6e3630; }
 #next-checkpoint { white-space: nowrap; }
 
-.campus-layout { display: grid; grid-template-columns: minmax(0, 2.45fr) minmax(17.5rem, 1fr); gap: 1.15rem; align-items: start; }
-.campus-board, .route-panel { min-width: 0; background: var(--card); border: 1px solid var(--edge); border-radius: .85rem; box-shadow: 0 5px 17px #01040940; }
-.campus-board { overflow: hidden; }
-.map-frame { position: relative; aspect-ratio: 1000 / 695; background: #e4e7d4; }
-#campus-art { position: absolute; width: 100%; height: 100%; inset: 0; display: block; }
-.map-stop { position: absolute; top: var(--map-y); left: var(--map-x); transform: translate(-50%, -.85rem); display: grid; justify-items: center; align-content: start; gap: .19rem; width: max-content; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .18rem .16rem; border: 0; border-radius: .55rem; background: transparent; color: #26362a; z-index: 1; }
-.map-stop:hover, .map-stop:focus-visible, .map-stop[aria-pressed="true"] { z-index: 2; }
-.map-pin { display: grid; place-items: center; width: 1.72rem; height: 1.72rem; border: 2px solid #fbf9ee; border-radius: 50%; background: #e8e8d7; color: #394638; box-shadow: 0 1px 5px #35483854; font-size: .72rem; font-weight: 800; }
-.map-caption { padding: .14rem .46rem; border-radius: .3rem; background: #fbfaf3f2; box-shadow: 0 1px 4px #314a3524; font-size: clamp(.68rem, 1vw, .9rem); font-weight: 720; }
-.map-stop[data-state="current"] .map-pin, .key-current { background: var(--warning); color: #fff; }
-.map-stop[data-state="complete"] .map-pin, .key-complete { background: #367352; color: #fff; }
-.map-stop[data-state="open"] .map-pin { background: #f0d098; }
-.map-stop[aria-pressed="true"] .map-pin { outline: 2px solid #354d3c; }
-.map-stop[aria-pressed="true"] .map-caption { color: #fffdf4; background: #2b513e; }
-.map-key { display: flex; flex-wrap: wrap; gap: .55rem 1.2rem; padding: .64rem .9rem; color: var(--muted); font-size: .81rem; }
-.map-key span { display: inline-flex; align-items: center; gap: .35rem; }
-.map-key i { width: .58rem; height: .58rem; border-radius: 50%; }
-.key-locked { background: #b9c0ae; }
-@media (hover: hover) and (pointer: fine) {
-  #game[data-pointer="cone"] .map-frame { cursor: url('../assets/cone-cursor.png') 15 3, auto; }
-}
-
-.route-panel { display: flex; flex-direction: column; max-height: min(76dvh, 48rem); scroll-margin: 1rem; }
-.district-header { padding: 1.05rem 1.12rem .8rem; }
-.district-meta { display: flex; justify-content: space-between; align-items: center; gap: .35rem; color: var(--link); font-size: .8rem; font-weight: 730; }
-.district-header h2 { font: 700 clamp(1.47rem, 2vw, 2rem)/1.1 var(--heading); margin: .48rem 0 .26rem; }
-.district-place { color: var(--warning); font-weight: 720; font-size: .9rem; }
-.district-note { color: var(--muted); font-size: .88rem; line-height: 1.45; margin: .55rem 0 .7rem; }
 progress { display: block; width: 100%; height: .48rem; border: 0; border-radius: 1rem; overflow: hidden; background: var(--hover); accent-color: var(--primary); }
 progress::-webkit-progress-bar { background: var(--hover); }
 progress::-webkit-progress-value { border-radius: 1rem; background: var(--primary); }
@@ -156,9 +128,6 @@ html[data-text="larger"] { font-size: 124%; }
 #game[data-motion="true"] * { animation: none !important; transition: none !important; }
 
 @media (max-width: 880px) {
-  .campus-layout { grid-template-columns: 1fr; }
-  .route-panel { max-height: none; }
-  .lesson-list { overflow: visible; }
   .app-header { flex-wrap: wrap; gap: .45rem .85rem; padding: .64rem .95rem; }
   .app-header nav { order: 3; width: 100%; gap: .22rem; }
   .nav-link { min-height: 2.2rem; padding: .24rem .58rem; }
@@ -167,11 +136,6 @@ html[data-text="larger"] { font-size: 124%; }
   .page-intro { align-items: flex-start; flex-direction: column; gap: .75rem; margin-bottom: 1rem; }
   .page-intro h1 { font-size: clamp(2rem, 9vw, 2.75rem); }
   .hud-count { display: none; }
-  .map-pin { width: 1.5rem; height: 1.5rem; font-size: .65rem; }
-  .map-stop { transform: translate(-50%, -.75rem); }
-  .map-caption { display: none; }
-  .map-stop[aria-pressed="true"] .map-caption { display: block; font-size: .67rem; }
-  .map-key { gap: .33rem .65rem; font-size: .73rem; }
   .lesson-status { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) {

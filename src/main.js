@@ -1,10 +1,11 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './exercises/exercises.css';
 import './ui/style.css';
+import './map/trail.css';
 import { curriculum } from './curriculum/index.js';
 import { referenceComparisons } from './curriculum/reference.js';
 import { landmarks, checkpointWeek } from './map/landmarks.js';
-import { mapMarkup, mountMap, updateMap } from './map/board.js';
+import { mapMarkup, updateMap } from './map/board.js';
 import { cumulative, sample } from './curriculum/model.js';
 import { createAudio } from './systems/audio.js';
 import {
@@ -39,7 +40,6 @@ let lastStudyTick = Date.now();
 let activeInputAt = Date.now();
 
 const audio = createAudio(save.settings);
-const drawMap = mountMap(find('#campus-art'), courseWeek);
 
 applySettings();
 updateHud();
@@ -102,10 +102,6 @@ function nextObjective() {
   return null;
 }
 
-function courseWeek() {
-  return nextObjective()?.week ?? 9;
-}
-
 function selectWeek(week) {
   const site = landmarks[week - 1];
   if (!site) return;
@@ -125,28 +121,24 @@ function updateHud() {
   const next = find('#next-checkpoint');
   next.hidden = !active;
   if (active) next.title = active.title;
-  updateMap(game, {
-    selectedWeek, activeWeek: active?.week, finished: week => finished('boss-' + week),
-    unlocked: week => weekUnlocked(save, week),
-  });
-  const site = landmarks[selectedWeek - 1];
   const units = curriculum.inWeek(selectedWeek);
   const complete = units.filter(item => finished(item.id)).length;
+  const gates = units.map((lesson, index) => checkpoint(lesson.id, lesson.title, index + 1));
+  gates.push(checkpoint('boss-' + selectedWeek, challengeName(selectedWeek), 'W'));
+  if (selectedWeek === 9) gates.push(checkpoint('final', 'Final assessment', 'F'));
+  const checkpoints = gates.map(gate => ({ ...gate, active: gate.id === active?.id }));
+  updateMap(game, {
+    selectedWeek, activeWeek: active?.week, finished: week => finished('boss-' + week),
+    unlocked: week => weekUnlocked(save, week), checkpoints, count: complete, total: units.length,
+  });
   find('#route-panel').innerHTML = `
     <div class="district-header">
       <div class="district-meta"><span>Week ${selectedWeek} of 9</span><span>${complete} / ${units.length} lessons</span></div>
-      <h2 id="district-title" tabindex="-1">${escape(site.topic)}</h2>
-      <p class="district-place">${escape(site.name)}</p>
-      <p class="district-note">${escape(site.note)}</p>
+      <h2 id="checklist-title">Checkpoint list</h2>
       <progress value="${complete}" max="${units.length}" aria-label="Week lessons completed"></progress>
     </div>
-    ${!weekUnlocked(save, selectedWeek) ? '<p class="locked-note">Complete the previous week’s assessment to unlock these lessons.</p>' : ''}
-    <div class="lesson-list" aria-label="Checkpoints">
-      ${units.map((lesson, i) => checkpointRow(lesson.id, lesson.title, String(i + 1).padStart(2, '0'))).join('')}
-      ${checkpointRow('boss-' + selectedWeek, challengeName(selectedWeek), '→')}
-      ${selectedWeek === 9 ? checkpointRow('final', 'Final assessment', '→') : ''}
-    </div>`;
-  drawMap();
+    ${!weekUnlocked(save, selectedWeek) ? '<p class="locked-note">Complete the previous week’s assessment to unlock this section.</p>' : ''}
+    <div class="lesson-list">${checkpoints.map(checkpointRow).join('')}</div>`;
 }
 
 function showPanel(label, title, learning = false) {
@@ -179,7 +171,8 @@ function closePanel({ keepRoute = false, focus = true } = {}) {
 }
 
 function focusMap() {
-  find(`[data-week="${selectedWeek}"]`).focus();
+  const target = find('#trail-gates [aria-current="step"]') ?? find(`.map-week[data-week="${selectedWeek}"]`);
+  target?.focus({ preventScroll: true });
 }
 
 const pageViews = new Set(['revision', 'library', 'settings', 'credits', 'progress', 'collection', 'exam']);
@@ -356,10 +349,15 @@ function labelFor(id) {
   return ({ locked: 'Locked', available: 'Available', completed: 'Complete', perfect: 'Mastered', revision: 'Review due' })[status(id)] ?? 'Available';
 }
 
-function checkpointRow(id, label, number) {
-  return `<button class="lesson-row" data-checkpoint="${id}" ${!isAvailable(id) ? 'disabled' : ''}>
-    <span class="lesson-number" aria-hidden="true">${number}</span><strong>${escape(label)}</strong>
-    <span class="lesson-status" data-state="${status(id)}">${labelFor(id)}</span></button>`;
+function checkpoint(id, name, position) {
+  const number = String(position).padStart(typeof position === 'number' ? 2 : 1, '0');
+  return { id, name, number, status: labelFor(id), state: status(id), locked: !isAvailable(id), complete: finished(id) };
+}
+
+function checkpointRow(gate) {
+  return `<button class="lesson-row" type="button" data-checkpoint="${gate.id}" ${gate.locked ? 'disabled' : ''}>
+    <span class="lesson-number" aria-hidden="true">${gate.number}</span><strong>${escape(gate.name)}</strong>
+    <span class="lesson-status" data-state="${gate.state}">${gate.status}</span></button>`;
 }
 
 function settingsMarkup() {
@@ -588,13 +586,7 @@ game.addEventListener('click', event => {
   if (!(action || checkpoint || review || week)) return;
   audio.unlock();
   audio.play('press');
-  if (week) {
-    selectWeek(Number(week));
-    if (matchMedia('(max-width: 880px)').matches) {
-      find('#district-title').focus({ preventScroll: true });
-      find('#route-panel').scrollIntoView({ block: 'start' });
-    }
-  }
+  if (week) selectWeek(Number(week));
   if (checkpoint) goTo(checkpoint);
   if (review) startReview([review]);
   if (pageViews.has(action)) open(action);

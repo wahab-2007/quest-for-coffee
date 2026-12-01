@@ -19,10 +19,10 @@ export function shell(boardMarkup) {
       <div class="app-content">
         <div class="page-intro">
           <div><p class="eyebrow">COMPSCI 2001 · IOOP2</p><h1 id="map-title" tabindex="-1">Gilmorehill study trail</h1>
-          <p class="intro">Choose a campus stop to see its lessons and weekly assessment.</p></div>
+          <p class="intro">Choose a week, then select a square on the trail to open a lesson.</p></div>
           <button class="button primary" id="next-checkpoint" data-action="next-checkpoint">Continue course <span aria-hidden="true">→</span></button>
         </div>
-        <div class="campus-layout">${boardMarkup}</div>
+        ${boardMarkup}
       </div>
       <dialog id="panel" aria-labelledby="panel-title">
         <header class="panel-bar">
