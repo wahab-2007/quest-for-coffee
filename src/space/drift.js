@@ -1,6 +1,5 @@
 import { spaceShapes } from './shapes.js';
 
-const tints = ['#9db9ff', '#c0abff', '#8ddbe0', '#f2bccb', '#f1bf9e', '#9cafe5'];
 const shapeNames = Object.keys(spaceShapes);
 const tau = Math.PI * 2;
 const between = (random, low, high) => low + random() * (high - low);
@@ -16,7 +15,7 @@ function object(random, x, y, radius, variation, compact = false) {
   return {
     x, y, radius,
     shape: spaceShapes[shapeNames[variation % shapeNames.length]],
-    tint: tints[Math.floor(random() * tints.length)],
+    tint: random(),
     angle: between(random, -2.6, 2.6),
     phase: random() * tau,
     pace: between(random, .21, .55),
@@ -70,7 +69,7 @@ function inHeader(width, height, seed) {
   return { objects, stars: [] };
 }
 
-export function mountSpace(game) {
+export function mountSpace(game, palette) {
   const desktop = game.querySelector('#space-drift');
   const mobile = game.querySelector('#space-drift-mobile');
   const content = game.querySelector('.app-content');
@@ -88,11 +87,12 @@ export function mountSpace(game) {
   let frame = 0;
   let lastDraw = 0;
   let elapsed = 0;
+  let tints = palette;
 
   function draw() {
     if (!ctx || !layout) return;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#c1cdff';
+    ctx.fillStyle = tints[0];
     for (const star of layout.stars) {
       ctx.globalAlpha = star.alpha;
       ctx.beginPath();
@@ -106,7 +106,7 @@ export function mountSpace(game) {
       ctx.translate(item.x + Math.sin(wave) * item.sway, item.y + Math.cos(wave * .78) * item.sway);
       ctx.rotate(item.angle + Math.sin(wave * .63) * .24);
       ctx.scale(item.radius, item.radius);
-      item.shape(ctx, item.tint);
+      item.shape(ctx, tints[Math.floor(item.tint * tints.length)]);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -164,6 +164,11 @@ export function mountSpace(game) {
   resize();
 
   return {
+    setPalette(palette) {
+      if (tints === palette) return;
+      tints = palette;
+      draw();
+    },
     setReducedMotion(value) {
       reduced = value;
       sync();

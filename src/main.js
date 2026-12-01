@@ -10,6 +10,7 @@ import { mapMarkup, updateMap } from './map/board.js';
 import { cumulative, sample } from './curriculum/model.js';
 import { createAudio } from './systems/audio.js';
 import { mountSpace } from './space/drift.js';
+import { themes } from './ui/themes.js';
 import {
   freshSave, loadSave, storeSave, exportSave, importSave, completeLesson, completeBoss,
   recordMistake, reviewExercise, dueReviews, lessonStatus,
@@ -43,7 +44,7 @@ let lastStudyTick = Date.now();
 let activeInputAt = Date.now();
 
 const audio = createAudio(save.settings);
-const space = mountSpace(game);
+const space = mountSpace(game, themes[0].particles);
 
 applySettings();
 updateCourse();
@@ -70,6 +71,24 @@ function applySettings() {
   game.dataset.motion = reduced;
   space.setReducedMotion(reduced);
   document.documentElement.dataset.text = save.settings.textSize;
+  applyTheme(themes.find(theme => theme.id === save.settings.theme) ?? themes[0]);
+}
+
+function applyTheme(theme) {
+  const html = document.documentElement;
+  if (html.dataset.theme === theme.id) return;
+  html.dataset.theme = theme.id;
+  const colors = {
+    page: theme.page, night: theme.surface, card: theme.page,
+    ink: theme.ink, muted: theme.muted, link: theme.accent, focus: theme.accent,
+    primary: theme.action,
+  };
+  for (const [name, value] of Object.entries(colors)) {
+    if (theme.id === 'astro') html.style.removeProperty('--' + name);
+    else html.style.setProperty('--' + name, value);
+  }
+  document.querySelector('meta[name="theme-color"]').content = theme.page;
+  space.setPalette(theme.particles);
 }
 
 function route(path) {
@@ -345,12 +364,23 @@ function checkpoint(id, title, number) {
 
 function settingsMarkup() {
   const settings = save.settings;
+  const groups = [...new Set(themes.map(theme => theme.group))];
+  const themeOptions = groups.map(group => `<optgroup label="${escape(group)}">${themes.filter(theme => theme.group === group)
+    .map(({ id, name }) => `<option value="${escape(id)}" ${settings.theme === id ? 'selected' : ''}>${escape(name)}</option>`).join('')}</optgroup>`).join('');
   const range = (key, label) => `<label class="field"><span>${label} <output data-value="${key}">${Math.round(settings[key] * 100)}%</output></span>
     <input type="range" data-setting="${key}" min="0" max="1" step=".05" value="${settings[key]}"></label>`;
   const check = (key, label) => `<label><input type="checkbox" data-setting="${key}" ${settings[key] ? 'checked' : ''}> ${label}</label>`;
   const select = (key, label, options) => `<label class="field"><span>${label}</span><select data-setting="${key}">
     ${options.map(([id, text]) => `<option value="${id}" ${settings[key] === id ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
-  return `<fieldset class="settings-grid"><legend>Sound</legend>
+  return `<fieldset><legend>Appearance</legend>
+    <label class="field" for="theme-select"><span>Theme</span>
+      <select id="theme-select" data-setting="theme">${themeOptions}</select>
+    </label>
+    <div class="theme-preview" aria-hidden="true">
+      <span class="theme-swatch"></span><span class="theme-swatch"></span>
+      <span class="theme-swatch"></span><span class="theme-swatch"></span>
+    </div></fieldset>
+    <fieldset class="settings-grid"><legend>Sound</legend>
     ${range('master','Master volume')}${range('music','Music')}${range('sfx','Sound effects')}${range('ambience','Ambience')}${check('mute','Mute all audio')}
     </fieldset>
     <fieldset class="settings-grid"><legend>Display and access</legend>

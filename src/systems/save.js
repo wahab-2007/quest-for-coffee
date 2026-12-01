@@ -1,3 +1,5 @@
+import { themes } from '../ui/themes.js';
+
 const SAVE_KEY = 'quest-for-coffee.save.v1';
 const BACKUP_KEY = 'quest-for-coffee.backup.v1';
 const VERSION = 1;
@@ -29,6 +31,7 @@ export function freshSave() {
     settings: {
       master: 0.65, music: 0.3, sfx: 0.6, ambience: 0.35, mute: false,
       reducedMotion: false, contrast: false, textSize: 'normal',
+      theme: 'astro',
     },
     stats: {
       sessions: 0, studyMs: 0, answers: 0, correct: 0, firstAnswers: 0, firstCorrect: 0,
@@ -103,6 +106,7 @@ export function importSave(text) {
     if (typeof raw.settings[setting] === 'boolean') save.settings[setting] = raw.settings[setting];
   }
   save.settings.textSize = choose(raw.settings.textSize, ['normal', 'large', 'larger'], 'normal');
+  if (themes.some(theme => theme.id === raw.settings.theme)) save.settings.theme = raw.settings.theme;
   for (const metric of ['sessions', 'studyMs', 'answers', 'correct', 'firstAnswers', 'firstCorrect', 'reviews']) {
     save.stats[metric] = count(raw.stats?.[metric]);
   }

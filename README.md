@@ -13,6 +13,8 @@ npm run dev
 
 Open the URL printed by Vite. Follow the route from top to bottom. Select a checkpoint or use **Continue course** to open the next lesson or assessment. Lessons unlock in order, and passing a weekly assessment unlocks the following week.
 
+**Settings → Theme** changes the interface and floating space art. Your selection stays with your save.
+
 Save data stays in your browser. Use **Settings → Export save** to take it to another browser or device. Import replaces the current save. The game checks curated answers locally and shows precomputed traces. It has no live Java runtime or backend.
 
 ## Verify

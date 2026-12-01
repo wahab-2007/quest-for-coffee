@@ -116,6 +116,7 @@ test('legacy saves retain lessons, assessment passes, drafts and preferences wit
   old.drafts['w2-01'] = { step: 0, answer: null, results: [] };
   old.settings.music = 0.1;
   old.settings.pointer = 'cone';
+  delete old.settings.theme;
   Object.assign(old, { beans: 210, lifetimeBeans: 450, inventory: ['badge-boss-1'], mapWeek: 2, explored: ['jms'] });
 
   const saved = importSave(exportSave(old));
@@ -123,9 +124,12 @@ test('legacy saves retain lessons, assessment passes, drafts and preferences wit
   assert.deepEqual(saved.bosses, old.bosses);
   assert.deepEqual(saved.drafts, old.drafts);
   assert.equal(saved.settings.music, 0.1);
+  assert.equal(saved.settings.theme, 'astro');
   assert.equal(weekUnlocked(saved, 2), true);
   assert.equal('pointer' in saved.settings, false);
   for (const field of ['beans', 'lifetimeBeans', 'inventory', 'mapWeek', 'explored']) {
     assert.equal(field in saved, false);
   }
+  old.settings.theme = 'unsupported-palette';
+  assert.deepEqual(importSave(exportSave(old)), saved);
 });

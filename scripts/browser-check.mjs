@@ -122,14 +122,42 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator(':focus').innerText(), 'Revision');
   await button(page, 'Settings').click();
+  const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
+  const themeIds = await theme.locator('option').evaluateAll(options => options.map(option => option.value));
+  assert.equal(themeIds.length, 21);
+  assert.equal(new Set(themeIds).size, themeIds.length);
+  assert.equal(themeIds[0], 'astro');
+  assert.equal(await theme.inputValue(), 'astro');
+  const astro = await currentPalette(page);
+  assert.equal(astro.theme, 'astro');
+  assert.ok(astro.page);
+  const alternate = themeIds[1];
+  await theme.selectOption(alternate);
+  const selected = await currentPalette(page);
+  assert.equal(selected.theme, alternate);
+  assert.ok(selected.page);
+  assert.notEqual(selected.page, astro.page);
+  assert.notEqual(selected.background, astro.background);
+  await page.reload();
+  await theme.waitFor();
+  assert.equal(await theme.inputValue(), alternate);
+  assert.deepEqual(await currentPalette(page), selected);
+
   const mute = page.getByLabel('Mute all audio');
   await mute.check();
   const exported = page.waitForEvent('download');
   await button(page, 'Export save').click();
   const file = await (await exported).path();
+  await theme.selectOption('astro');
+  await mute.uncheck();
+  assert.deepEqual(await currentPalette(page), astro);
   await page.locator('#save-import').setInputFiles(file);
   await page.getByText('Save imported.', { exact: true }).waitFor();
   assert.equal(await mute.isChecked(), true);
+  assert.equal(await theme.inputValue(), alternate);
+  assert.deepEqual(await currentPalette(page), selected);
+  await theme.selectOption('astro');
+  assert.deepEqual(await currentPalette(page), astro);
   await button(page, 'Close').click();
 
   await button(page, 'Continue course').click();
@@ -166,7 +194,7 @@ try {
   await review.getByText('No answer submitted', { exact: true }).waitFor();
   await review.getByText('Correct answer', { exact: true }).waitFor();
   assert.deepEqual(errors, [], 'Production journey has no failed requests or browser errors');
-  console.log('PASS production desktop: linear course route and save, lesson, mistake, hint, draft reload, completion, unlock, review, import/export, library and examination.');
+  console.log('PASS production desktop: course progression, lesson feedback and draft reload, review, theme switching and persistence, save import/export, library and examination.');
 
   const seeded = freshSave();
   for (const lesson of inWeek(1)) completeLesson(seeded, lesson.id, { score: 6, total: 6, firstCorrect: 6 });
@@ -238,6 +266,17 @@ try {
 
 function button(page, name) {
   return page.getByRole('button', { name, exact: true });
+}
+
+async function currentPalette(page) {
+  return page.locator('html').evaluate(root => {
+    const styles = getComputedStyle(root);
+    return {
+      theme: root.dataset.theme,
+      page: styles.getPropertyValue('--page').trim(),
+      background: styles.backgroundColor,
+    };
+  });
 }
 
 async function paintedBackdrop(page, selector) {

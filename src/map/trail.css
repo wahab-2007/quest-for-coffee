@@ -11,7 +11,7 @@
   bottom: 1.7rem;
   left: var(--rail);
   width: 1px;
-  background: #38476a;
+  background: var(--route-line);
   pointer-events: none;
 }
 
@@ -24,14 +24,14 @@
   padding: .75rem .85rem .75rem 2.45rem;
   min-height: 3.4rem;
   gap: .7rem;
-  background: #131a2a;
+  background: var(--route-surface);
   border: 1px solid var(--edge);
   border-radius: .55rem;
   list-style: none;
 }
 .course-week > summary::-webkit-details-marker { display: none; }
 .course-week > summary:hover { border-color: var(--focus); }
-.course-week[open] > summary { border-color: #56678d; background: #17223a; }
+.course-week[open] > summary { border-color: var(--route-open-edge); background: var(--route-open); }
 
 .route-node {
   position: absolute;
@@ -41,7 +41,7 @@
   transform: translate(-50%, -50%);
   width: .43rem;
   height: .43rem;
-  border: 1px solid #7f8eb1;
+  border: 1px solid var(--route-node-edge);
   border-radius: 50%;
   background: var(--page);
   pointer-events: none;
@@ -81,9 +81,9 @@
 }
 .checkpoint:hover:enabled { border-color: var(--control); background: var(--night); }
 .checkpoint:disabled { color: var(--muted); }
-.checkpoint[aria-current="step"] { border-color: var(--focus); background: #192745; }
-.checkpoint[aria-current="step"] .route-node { border-color: #d5e4ff; background: var(--focus); box-shadow: 0 0 .65rem #90aaff88; }
-.checkpoint[aria-current="step"] .checkpoint-status { color: #c4d8ff; font-weight: 700; }
+.checkpoint[aria-current="step"] { border-color: var(--focus); background: var(--route-active); }
+.checkpoint[aria-current="step"] .route-node { border-color: var(--route-active-edge); background: var(--focus); box-shadow: 0 0 .65rem var(--route-active-halo); }
+.checkpoint[aria-current="step"] .checkpoint-status { color: var(--route-active-ink); font-weight: 700; }
 .checkpoint:is([data-state="completed"],[data-state="perfect"],[data-state="revision"]) .route-node { border-color: var(--link); background: var(--link); }
 .checkpoint-title { overflow-wrap: anywhere; }
 
