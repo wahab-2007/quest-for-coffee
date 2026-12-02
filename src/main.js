@@ -9,6 +9,7 @@ import { weeks } from './curriculum/weeks.js';
 import { mapMarkup, updateMap } from './map/board.js';
 import { cumulative, sample } from './curriculum/model.js';
 import { createAudio } from './systems/audio.js';
+import { javaProseRenderer } from './exercises/inline-code.js';
 import { mountSpace } from './space/drift.js';
 import { themes } from './ui/themes.js';
 import {
@@ -326,14 +327,17 @@ function complete(summary, title, description, next, showAccuracy = false) {
       return entry ? [{ ...entry, result }] : [];
     });
   const rows = missed.length ? `<details class="worked-example"><summary>Review ${missed.length} ${missed.length === 1 ? 'question' : 'questions'}</summary>
-    ${missed.map(({ exercise, lesson, result }) => `<article class="tile answer-review">
-      <strong>${escape(exercise.prompt)}</strong>
+    ${missed.map(({ exercise, lesson, result }) => {
+      const prose = javaProseRenderer(exercise.code, lesson.example.code);
+      return `<article class="tile answer-review">
+      <strong>${prose(exercise.prompt)}</strong>
       ${!result.correct ? `<div><span>Your answer</span><pre>${escape(formatAnswer(exercise, result.answer ?? null))}</pre></div>` : ''}
       <div><span>Correct answer</span><pre>${escape(formatAnswer(exercise))}</pre></div>
-      <p>${escape(exercise.explanation)}</p>
+      <p>${prose(exercise.explanation)}</p>
       <small>${escape(lesson.title)} · ${escape(lesson.source)}</small>
       <button class="button compact" data-review="${exercise.id}">Practise this question</button>
-      </article>`).join('')}</details>` : '';
+      </article>`;
+    }).join('')}</details>` : '';
   const groups = new Map();
   for (const result of summary.results) {
     const concepts = exerciseIndex.get(result.id)?.lesson.concepts ?? [];
@@ -441,28 +445,31 @@ function libraryMarkup() {
 function bindLibrary() {
   const input = content.querySelector('#reference-query');
   const results = content.querySelector('#reference-results');
+  const referenceProse = javaProseRenderer();
   function draw() {
     const terms = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const comparisons = referenceComparisons.filter(item => terms.every(term =>
       [item.title, item.summary, ...item.rows.flat()].join(' ').toLowerCase().includes(term)));
     const comparisonMarkup = comparisons.map(item => `<details class="worked-example"><summary>${escape(item.title)}</summary>
-      <p>${escape(item.summary)}</p><div class="table-scroll"><table><thead><tr>${item.headers.map(cell => `<th scope="col">${escape(cell)}</th>`).join('')}</tr></thead>
-      <tbody>${item.rows.map(row => `<tr><th scope="row">${escape(row[0])}</th>${row.slice(1).map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p>${referenceProse(item.summary)}</p><div class="table-scroll"><table><thead><tr>${item.headers.map(cell => `<th scope="col">${referenceProse(cell)}</th>`).join('')}</tr></thead>
+      <tbody>${item.rows.map(row => `<tr><th scope="row">${referenceProse(row[0])}</th>${row.slice(1).map(cell => `<td>${referenceProse(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="muted">Related checkpoints · ${item.lessons.map(id => escape(byId.get(id)?.title ?? id)).join(' · ')}</p></details>`).join('');
     const matches = lessons.filter(lesson => {
       const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.steps, lesson.practiceDetail].join(' ').toLowerCase();
       return terms.every(term => text.includes(term));
     });
-    const lessonMarkup = matches.map(lesson =>
-      `<details class="worked-example"><summary>${escape(lesson.title)} · W${lesson.week}</summary>
-        <p><strong>${escape(lesson.concepts.join(' · '))}</strong></p>
-        ${lesson.steps.map(step => `<p>${escape(step)}</p>`).join('')}
-        <pre class="q-code">${escape(lesson.example.code)}</pre><p>${escape(lesson.example.note)}</p>
-        ${lesson.practiceDetail ? `<p><strong>In practice</strong> ${escape(lesson.practiceDetail)}</p>` : ''}
+    const lessonMarkup = matches.map(lesson => {
+      const prose = javaProseRenderer(lesson.example.code);
+      return `<details class="worked-example"><summary>${escape(lesson.title)} · W${lesson.week}</summary>
+        <p><strong>${prose(lesson.concepts.join(' · '))}</strong></p>
+        ${lesson.steps.map(step => `<p>${prose(step)}</p>`).join('')}
+        <pre class="q-code">${escape(lesson.example.code)}</pre><p>${prose(lesson.example.note)}</p>
+        ${lesson.practiceDetail ? `<p><strong>In practice</strong> ${prose(lesson.practiceDetail)}</p>` : ''}
         <small class="muted">${escape(lesson.source)}</small>
         <div class="panel-actions"><button class="button compact" data-review="${lesson.exercises[0].id}">Practise</button>
         ${isAvailable(lesson.id) ? `<button class="button compact" data-checkpoint="${lesson.id}">Go to checkpoint</button>` : ''}</div>
-      </details>`).join('');
+      </details>`;
+    }).join('');
     results.innerHTML = comparisonMarkup + lessonMarkup || '<p class="muted">No matching concepts.</p>';
   }
   input.oninput = draw;
@@ -475,7 +482,8 @@ function revisionMarkup() {
   const bookmarks = save.bookmarks.filter(id => exerciseIndex.has(id));
   const row = id => {
     const { exercise, lesson } = exerciseIndex.get(id);
-    return `<button class="row" data-review="${id}"><span><strong>${escape(exercise.prompt)}</strong><small>Week ${lesson.week} · ${escape(lesson.title)}</small></span><em>Practise</em></button>`;
+    const prose = javaProseRenderer(exercise.code, lesson.example.code);
+    return `<button class="row" data-review="${id}"><span><strong>${prose(exercise.prompt)}</strong><small>Week ${lesson.week} · ${escape(lesson.title)}</small></span><em>Practise</em></button>`;
   };
   const list = (label, ids, empty) => `<details class="week-info" ${ids.length ? 'open' : ''}><summary>${label} · ${ids.length}</summary>
     <div class="rows">${ids.map(row).join('') || '<p class="muted">' + empty + '</p>'}</div></details>`;

@@ -126,6 +126,17 @@ button:disabled { cursor: default; }
 h1, h2, h3, p { margin: 0; }
 a { color: var(--link); }
 code, pre { font-family: ui-monospace, monospace; }
+.java-inline {
+  padding: .09em .31em;
+  border: 1px solid var(--edge);
+  border-radius: .32em;
+  background: var(--code-blank);
+  color: var(--code-ink);
+  font-size: .9em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 
 .skip-link {
   position: fixed;

@@ -1,5 +1,6 @@
 import { appendJava, createCodeBlock, createCodeEditor } from './code.js';
 import { diagnoseAnswer, gradeExercise } from './grading.js';
+import { javaProseRenderer } from './inline-code.js';
 
 export { createCodeBlock, gradeExercise };
 export { supportedTypes } from './grading.js';
@@ -30,6 +31,12 @@ function element(tag, className, text) {
   return node;
 }
 
+function proseElement(tag, className, text, prose) {
+  const node = element(tag, className);
+  node.innerHTML = prose(text);
+  return node;
+}
+
 function button(text, onClick, className = 'q-minor') {
   const control = element('button', className, text);
   control.type = 'button';
@@ -37,7 +44,7 @@ function button(text, onClick, className = 'q-minor') {
   return control;
 }
 
-function choiceGroup(items, answer, update, multiple, name, values = items.map((_, index) => index)) {
+function choiceGroup(items, answer, update, multiple, name, prose, values = items.map((_, index) => index)) {
   const group = element('div', 'q-choices');
   for (const [index, text] of items.entries()) {
     const value = values[index];
@@ -54,7 +61,7 @@ function choiceGroup(items, answer, update, multiple, name, values = items.map((
       }
     });
     const label = element('label', 'q-choice');
-    label.append(input, element('span', '', text));
+    label.append(input, proseElement('span', '', text, prose));
     group.append(label);
   }
   return group;
@@ -204,11 +211,11 @@ function construction(exercise, initialAnswer, update) {
   return panel;
 }
 
-function matchPairs(exercise, answer, update) {
+function matchPairs(exercise, answer, update, prose) {
   const list = element('div', 'q-pairs');
   const current = Array.from({ length: exercise.options.length }, (_, index) => answer[index]);
   exercise.options.forEach((word, index) => {
-    const label = element('label', '', word);
+    const label = proseElement('label', '', word, prose);
     const select = element('select');
     const placeholder = element('option', '', 'Select a match');
     placeholder.value = '';
@@ -229,7 +236,7 @@ function matchPairs(exercise, answer, update) {
   return list;
 }
 
-function traceSteps(steps) {
+function traceSteps(steps, prose) {
   const section = element('section', 'q-trace');
   const readout = element('div', 'q-trace-readout');
   readout.setAttribute('aria-live', 'polite');
@@ -249,7 +256,7 @@ function traceSteps(steps) {
   function draw() {
     const step = steps[cursor];
     readout.replaceChildren(element('span', 'q-kind', `Curated trace · Step ${cursor + 1} / ${steps.length}`),
-      element('strong', '', step.label));
+      proseElement('strong', '', step.label, prose));
     if (step.state && typeof step.state === 'object' && !Array.isArray(step.state)) {
       const variables = element('dl', 'q-variables');
       for (const [name, value] of Object.entries(step.state)) {
@@ -313,6 +320,7 @@ export function mountExercise(container, exercise, {
   exam = false,
   showHint = true,
   initialAnswer,
+  prose = javaProseRenderer(exercise.code),
 } = {}) {
   const name = `quest-exercise-${++exerciseNumber}`;
   const root = element('section', 'q-exercise');
@@ -322,7 +330,7 @@ export function mountExercise(container, exercise, {
   const canSubmit = () => isReady(exercise, answer) && (
     answered || (!exam && ['order', 'fix'].includes(exercise.type))
   );
-  const title = element('h3', 'q-prompt', exercise.prompt);
+  const title = proseElement('h3', 'q-prompt', exercise.prompt, prose);
   title.id = `${name}-title`;
   root.setAttribute('aria-labelledby', title.id);
   root.append(element('div', 'q-kind', labels[exercise.type] ?? 'Exercise'), title);
@@ -340,7 +348,7 @@ export function mountExercise(container, exercise, {
 
   if (exercise.code && !['blank', 'fix'].includes(exercise.type)) root.append(createCodeBlock(exercise.code));
   if (exercise.diagram) root.append(element('pre', 'q-diagram', exercise.diagram));
-  if (exercise.type === 'trace' && exercise.steps?.length) root.append(traceSteps(exercise.steps));
+  if (exercise.type === 'trace' && exercise.steps?.length) root.append(traceSteps(exercise.steps, prose));
 
   const input = element('div', 'q-input');
   if (exercise.type === 'blank') {
@@ -350,7 +358,7 @@ export function mountExercise(container, exercise, {
   } else if (exercise.type === 'construct') {
     input.append(construction(exercise, answer, update));
   } else if (exercise.type === 'match') {
-    input.append(matchPairs(exercise, answer, update));
+    input.append(matchPairs(exercise, answer, update, prose));
   } else if (exercise.type === 'fix') {
     input.append(createCodeEditor({ value: answer, onInput: update }));
   } else if (exercise.type === 'output') {
@@ -376,9 +384,9 @@ export function mountExercise(container, exercise, {
     label.append(text);
     input.append(label, noOutput);
   } else if (exercise.type === 'truefalse') {
-    input.append(choiceGroup(['True', 'False'], answer, update, false, name, [true, false]));
+    input.append(choiceGroup(['True', 'False'], answer, update, false, name, prose, [true, false]));
   } else {
-    input.append(choiceGroup(exercise.options ?? [], answer, update, exercise.type === 'multi', name));
+    input.append(choiceGroup(exercise.options ?? [], answer, update, exercise.type === 'multi', name, prose));
   }
   root.append(input);
 
@@ -401,13 +409,13 @@ export function mountExercise(container, exercise, {
       const expected = Array.isArray(exercise.answer) ? exercise.answer : [exercise.answer];
       exercise.feedback?.forEach((reason, index) => {
         if (reason && (result.correct || (selected.includes(index) && !expected.includes(index)))) {
-          reasons.append(element('li', '', `${exercise.options?.[index] ?? ''} · ${reason}`));
+          reasons.append(proseElement('li', '', `${exercise.options?.[index] ?? ''} · ${reason}`, prose));
         }
       });
       if (result.correct || !reasons.childElementCount) {
         const detail = result.correct ? result.explanation : diagnoseAnswer(exercise, answer) ||
           (showHint && exercise.hint) || 'Check the rule in the question, or use a hint to work through it.';
-        if (detail) feedback.append(element('p', '', detail));
+        if (detail) feedback.append(proseElement('p', '', detail, prose));
       }
       if (reasons.childElementCount) feedback.append(reasons);
       feedback.hidden = false;
@@ -417,7 +425,7 @@ export function mountExercise(container, exercise, {
     actions.append(check);
     if (showHint && exercise.hint) {
       const hint = element('details', 'q-hint');
-      hint.append(element('summary', '', 'Show hint'), element('p', '', exercise.hint));
+      hint.append(element('summary', '', 'Show hint'), proseElement('p', '', exercise.hint, prose));
       actions.append(hint);
     }
     root.append(actions, feedback);

@@ -61,6 +61,8 @@ try {
   await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
+  await page.locator('.lesson-teach code.java-inline').getByText('public static void main(String[] args)', { exact: true }).waitFor();
+  await page.locator('.lesson-teach code.java-inline').getByText('int tickets = 3;', { exact: true }).waitFor();
   await assertBackdropStill(desktopBackdrop, 'while the lesson is open');
   await screenshot(page, 'lesson');
   await button(page, 'Copy code').click();
@@ -90,6 +92,7 @@ try {
   for (const [index, exercise] of exercises.entries()) {
     const isApplied = exercise.id.endsWith('-applied');
     if (isApplied) {
+      await page.locator('.q-prompt code.java-inline').getByText('int orderCount = 4;', { exact: true }).waitFor();
       const wrongOption = exercise.answer === 0 ? 1 : 0;
       await selectOption(page, wrongOption);
       await button(page, 'Check answer').click();

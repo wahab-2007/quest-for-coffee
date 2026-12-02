@@ -5,18 +5,22 @@ export async function runExerciseBrowserChecks(browser, url) {
   const directory = new URL('__exercise-fixture/', url);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
+  const fixtureFiles = new Set([
+    'exercises/index.js', 'exercises/code.js', 'exercises/grading.js',
+    'exercises/inline-code.js', 'exercises/exercises.css', 'ui/shell.js',
+  ]);
   page.on('pageerror', error => errors.push(error.message));
 
   try {
     await page.route(directory.href + '**', async route => {
-      const file = new URL(route.request().url()).pathname.split('/').at(-1);
+      const file = new URL(route.request().url()).pathname.slice(directory.pathname.length);
       if (file === 'index.html') {
         await route.fulfill({
           contentType: 'text/html',
-          body: '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exercise fixture</title><link rel="stylesheet" href="exercises.css"><div id="target"></div>',
+          body: '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exercise fixture</title><link rel="stylesheet" href="exercises/exercises.css"><div id="target"></div>',
         });
-      } else if (['index.js', 'code.js', 'grading.js', 'exercises.css'].includes(file)) {
-        const body = await readFile(new URL(`../src/exercises/${file}`, import.meta.url));
+      } else if (fixtureFiles.has(file)) {
+        const body = await readFile(new URL(`../src/${file}`, import.meta.url));
         await route.fulfill({ contentType: file.endsWith('.css') ? 'text/css' : 'text/javascript', body });
       } else {
         await route.abort();
@@ -35,7 +39,7 @@ export async function runExerciseBrowserChecks(browser, url) {
           ...exercise,
         }, { exam, showHint, initialAnswer });
       };
-    }, new URL('index.js', directory).href);
+    }, new URL('exercises/index.js', directory).href);
 
     const mount = exercise => page.evaluate(exercise => window.mountFixture(exercise), exercise);
     const grade = () => page.evaluate(() => window.fixture.grade().correct);

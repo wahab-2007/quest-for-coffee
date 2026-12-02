@@ -1,4 +1,5 @@
 import { createCodeBlock, mountExercise } from '../exercises/index.js';
+import { javaProseRenderer } from '../exercises/inline-code.js';
 import { escape } from './shell.js';
 
 export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, ui }) {
@@ -16,15 +17,16 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
   function paint() {
     mounted?.destroy();
     if (data.step < 0) {
+      const prose = javaProseRenderer(lesson.example.code);
       panel.innerHTML = `
-        <aside class="learning-objective"><strong>Learning objective</strong><p>${escape(lesson.objective)}</p></aside>
-        <div class="lesson-teach">${lesson.steps.map(step => `<p>${escape(step)}</p>`).join('')}</div>
+        <aside class="learning-objective"><strong>Learning objective</strong><p>${prose(lesson.objective)}</p></aside>
+        <div class="lesson-teach">${lesson.steps.map(step => `<p>${prose(step)}</p>`).join('')}</div>
         <details class="worked-example" open><summary>Worked Java example</summary><div id="worked-code"></div>
-        <p>${escape(lesson.example.note)}</p>
+        <p>${prose(lesson.example.note)}</p>
         ${lesson.example.mode === 'compile' ? '<small class="muted">Verified for compilation. This example needs a desktop display to demonstrate its window.</small>' :
           `<p><strong>Output</strong></p><pre class="q-code">${escape(lesson.example.output || '(no output)')}</pre>`}
         </details>
-        ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${escape(lesson.practiceDetail)}</p></aside>` : ''}
+        ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${prose(lesson.practiceDetail)}</p></aside>` : ''}
         <p class="muted">Source reference · ${escape(lesson.source)}</p>
         <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span aria-hidden="true">→</span></button></div>`;
       mountWorkedCode(panel.querySelector('#worked-code'), lesson.example.code);
@@ -34,6 +36,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
     if (!questions[data.step]) { finish(); return; }
 
     const exercise = questions[data.step];
+    const prose = javaProseRenderer(exercise.code, lesson?.example.code);
     ui.sound('question');
     const readout = `Question ${data.step + 1} of ${total}`;
     panel.innerHTML = `
@@ -57,6 +60,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
 
     mounted = mountExercise(mount, exercise, {
       exam: delayed,
+      prose,
       showHint: false,
       initialAnswer: data.answer ?? undefined,
       onAnswer: answer => {
@@ -89,7 +93,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
         exercise.explanation,
       ];
       hintText.hidden = data.hint === 0;
-      hintText.textContent = data.hint ? hints[data.hint - 1] : '';
+      hintText.innerHTML = data.hint ? prose(hints[data.hint - 1]) : '';
       if (data.hint === 3) {
         const solution = document.createElement('pre');
         solution.className = 'q-code';
