@@ -1,4 +1,4 @@
-export function createCurriculum(lessons, challengeBank = {}, practice = {}) {
+export function createCurriculum(lessons, challengeBank = {}, practice = {}, walkthroughs = {}) {
   const sorted = lessons.toSorted((a, b) => a.week - b.week || a.id.localeCompare(b.id));
   const ordered = sorted.map((lesson, index) => {
     const previous = sorted[index - 1];
@@ -6,6 +6,7 @@ export function createCurriculum(lessons, challengeBank = {}, practice = {}) {
     const applied = practice[lesson.id];
     return {
       ...lesson,
+      walkthrough: walkthroughs[lesson.id] ?? lesson.steps,
       practiceDetail: applied?.detail,
       exercises: [...lesson.exercises, ...(applied?.exercises ?? [])],
       prerequisites: lesson.prerequisites ?? (previous?.week === lesson.week ? [previous.id] : []),

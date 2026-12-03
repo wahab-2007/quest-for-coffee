@@ -18,7 +18,7 @@ import {
   weekUnlocked,
 } from './systems/save.js';
 import { downloadJson, escape, shell } from './ui/shell.js';
-import { formatAnswer, launchLearning, resultsMarkup } from './ui/learning.js';
+import { conceptNotesMarkup, formatAnswer, launchLearning, resultsMarkup, walkthroughMarkup } from './ui/learning.js';
 
 const root = document.querySelector('#app');
 root.innerHTML = shell(mapMarkup());
@@ -455,16 +455,17 @@ function bindLibrary() {
       <tbody>${item.rows.map(row => `<tr><th scope="row">${referenceProse(row[0])}</th>${row.slice(1).map(cell => `<td>${referenceProse(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="muted">Related checkpoints · ${item.lessons.map(id => escape(byId.get(id)?.title ?? id)).join(' · ')}</p></details>`).join('');
     const matches = lessons.filter(lesson => {
-      const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.steps, lesson.practiceDetail].join(' ').toLowerCase();
+      const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.walkthrough, ...lesson.steps, lesson.practiceDetail].join(' ').toLowerCase();
       return terms.every(term => text.includes(term));
     });
     const lessonMarkup = matches.map(lesson => {
       const prose = javaProseRenderer(lesson.example.code);
       return `<details class="worked-example"><summary>${escape(lesson.title)} · W${lesson.week}</summary>
         <p><strong>${prose(lesson.concepts.join(' · '))}</strong></p>
-        ${lesson.steps.map(step => `<p>${prose(step)}</p>`).join('')}
+        ${walkthroughMarkup(lesson, prose)}
         <pre class="q-code">${escape(lesson.example.code)}</pre><p>${prose(lesson.example.note)}</p>
         ${lesson.practiceDetail ? `<p><strong>In practice</strong> ${prose(lesson.practiceDetail)}</p>` : ''}
+        ${conceptNotesMarkup(lesson, prose)}
         <small class="muted">${escape(lesson.source)}</small>
         <div class="panel-actions"><button class="button compact" data-review="${lesson.exercises[0].id}">Practise</button>
         ${isAvailable(lesson.id) ? `<button class="button compact" data-checkpoint="${lesson.id}">Go to checkpoint</button>` : ''}</div>

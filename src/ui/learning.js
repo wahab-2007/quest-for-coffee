@@ -20,13 +20,14 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       const prose = javaProseRenderer(lesson.example.code);
       panel.innerHTML = `
         <aside class="learning-objective"><strong>Learning objective</strong><p>${prose(lesson.objective)}</p></aside>
-        <div class="lesson-teach">${lesson.steps.map(step => `<p>${prose(step)}</p>`).join('')}</div>
+        ${walkthroughMarkup(lesson, prose)}
         <details class="worked-example" open><summary>Worked Java example</summary><div id="worked-code"></div>
         <p>${prose(lesson.example.note)}</p>
         ${lesson.example.mode === 'compile' ? '<small class="muted">Verified for compilation. This example needs a desktop display to demonstrate its window.</small>' :
           `<p><strong>Output</strong></p><pre class="q-code">${escape(lesson.example.output || '(no output)')}</pre>`}
         </details>
         ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${prose(lesson.practiceDetail)}</p></aside>` : ''}
+        ${conceptNotesMarkup(lesson, prose)}
         <p class="muted">Source reference · ${escape(lesson.source)}</p>
         <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span aria-hidden="true">→</span></button></div>`;
       mountWorkedCode(panel.querySelector('#worked-code'), lesson.example.code);
@@ -184,6 +185,16 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
   }
 
   return { dispose };
+}
+
+export function walkthroughMarkup(lesson, prose) {
+  return `<div class="lesson-teach">${lesson.walkthrough.map(paragraph => `<p>${prose(paragraph)}</p>`).join('')}</div>`;
+}
+
+export function conceptNotesMarkup(lesson, prose) {
+  return `<details class="worked-example concept-notes"><summary>Concept notes</summary>
+    ${lesson.steps.map(step => `<p>${prose(step)}</p>`).join('')}
+  </details>`;
 }
 
 function mountWorkedCode(container, source) {

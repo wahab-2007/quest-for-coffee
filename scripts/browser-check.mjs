@@ -60,11 +60,17 @@ try {
   assert.equal(await gate(page, 'w2-01').isDisabled(), true);
   await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
+  await page.getByText(byId.get('w1-01').walkthrough[0], { exact: true }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
   await page.locator('.lesson-teach code.java-inline').getByText('public static void main(String[] args)', { exact: true }).waitFor();
   await page.locator('.lesson-teach code.java-inline').getByText('int tickets = 3;', { exact: true }).waitFor();
   await assertBackdropStill(desktopBackdrop, 'while the lesson is open');
   await screenshot(page, 'lesson');
+  const notes = page.locator('.concept-notes');
+  assert.equal(await notes.getAttribute('open'), null);
+  await notes.locator('summary').click();
+  await notes.getByText(byId.get('w1-01').steps[0], { exact: true }).waitFor();
+  await notes.locator('summary').click();
   await button(page, 'Copy code').click();
   await page.getByText('Java code copied.', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), byId.get('w1-01').example.code);

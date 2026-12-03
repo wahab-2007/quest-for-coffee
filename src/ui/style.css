@@ -239,7 +239,9 @@ progress::-webkit-progress-value { border-radius: 1rem; background: var(--primar
 .learning .panel-content { font-size: 1.04rem; }
 .learning-objective { display: grid; gap: .15rem; padding: .68rem .82rem; border-radius: .55rem; background: var(--objective); border-left: 3px solid var(--focus); }
 .learning-objective strong { color: var(--link); font-size: .84rem; }
-.lesson-teach p + p { margin-top: .58rem; }
+.lesson-teach { max-width: 68ch; }
+.lesson-teach p { line-height: 1.68; }
+.lesson-teach p + p { margin-top: .88rem; }
 .worked-example { padding: .75rem; border: 1px solid var(--edge); border-radius: .55rem; background: var(--night); }
 .worked-example > * + * { margin-top: .48rem; }
 .worked-example summary { color: var(--link); font-weight: 730; }

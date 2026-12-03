@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readCurriculum } from './read-curriculum.mjs';
 import { gradeExercise, supportedTypes } from '../src/exercises/grading.js';
+import { walkthroughs } from '../src/curriculum/walkthroughs/index.js';
 
 const curriculum = await readCurriculum();
 const populated = value => typeof value === 'string' && value.trim().length > 0;
@@ -83,6 +84,10 @@ for (let week = 1; week <= 9; week++) {
   }
 }
 assert.equal(curriculum.byId.size, curriculum.ordered.length, 'Unique lesson identifiers');
+assert.deepEqual(Object.keys(walkthroughs).sort(), [...knownLessons].sort(), 'A walkthrough for each lesson');
+for (const [id, paragraphs] of Object.entries(walkthroughs)) {
+  assert.ok(paragraphs.length >= 2 && paragraphs.every(populated), id + ' walkthrough paragraphs');
+}
 assert.equal(curriculum.exerciseIndex.size, prompts.size + challengeIds.size, 'Unique exercise identifiers');
 assert.ok(curriculum.exerciseIndex.size >= 600, 'At least 600 original exercises');
 assert.deepEqual([...uniqueTypes].sort(), [...supportedTypes].sort(), 'All formats covered by course content');
