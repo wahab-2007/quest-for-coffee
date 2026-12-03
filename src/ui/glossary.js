@@ -5,6 +5,7 @@ const byId = new Map(glossary.map(entry => [entry.id, entry]));
 const byTerm = new Map(glossary.flatMap(entry =>
   [entry.term, ...entry.aliases].map(term => [term.toLowerCase(), entry])));
 const codeOnly = new Set(['else', 'final', 'if', 'main', 'new', 'this']);
+const typeNames = new Set(['map', 'path', 'set']);
 const terms = [...byTerm.keys()].sort((a, b) => b.length - a.length)
   .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 const pattern = new RegExp(`(?<![\\p{L}\\p{N}_$])(?:${terms})(?![\\p{L}\\p{N}_$])`, 'giu');
@@ -56,7 +57,8 @@ export function markGlossaryTerms(root) {
       const token = match[0];
       const key = token.toLowerCase();
       const entry = byTerm.get(key);
-      if (!entry || seen.has(entry.id) || (codeOnly.has(key) && !code) || (key === 'set' && token !== 'Set' && !code)) continue;
+      if (!entry || seen.has(entry.id)) continue;
+      if (!code && (codeOnly.has(key) || (typeNames.has(key) && token !== entry.term))) continue;
       fragment.append(text.slice(end, match.index));
       const button = document.createElement('button');
       button.type = 'button';

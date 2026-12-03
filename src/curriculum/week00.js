@@ -8,14 +8,14 @@ export default makeWeek(0, [
     'Tell the difference between an instruction and the text it produces.',
     [
       'A program is a set of instructions for a computer. We’ll start with a tiny job: show a message. You don’t need to know what every part of the example means yet. Find the line that says System.out.println("Hello, space!"); and read it as “write this message on a line”.',
-      'The letters inside the double quotes are the message. The quotes tell Java where the message begins and ends. The computer writes Hello, space! without the quotes. The result is called output.',
-      'Take a moment to change the message in your head. If you wrote "Ready" between the quotes, what would appear? You can answer every question here in the browser. Later in this path you’ll also see how to run a program on your own computer.',
+      'The letters inside the quotation marks are the message. The quotes tell Java where the message begins and ends. The computer writes Hello, space! without the quotes. The result is called output.',
+      'Take a moment to change the message in your head. If you wrote "Ready" between the quotes, what would appear? You can answer every question here in the browser. In the next lesson, you’ll also see how to run a program on your own computer.',
     ],
     example(program('System.out.println("Hello, space!");'), 'Hello, space!',
       'Only the characters between the quotes are printed. println then starts a new line.'),
     [
       choose('Which part is the output of the space greeting?', ['System.out.println', 'Hello, space!', 'public class Main'], 1,
-        'Look for the text inside the double quotes.', 'Output is what the program writes. Here it writes the message Hello, space! and then starts a new line.'),
+        'Look for the text inside the quotation marks.', 'Output is what the program writes. Here it writes the message Hello, space! and then starts a new line.'),
       output('System.out.println("Ready to learn");', 'Ready to learn',
         'Copy the message without its surrounding quotes.', 'println writes the characters inside the quotes.', 'What is the only line printed by this instruction?'),
       truth('A comment beginning with // prints a message on the screen.', false,

@@ -267,6 +267,9 @@ try {
   const first = inWeek(0)[0];
   await starter.getByRole('heading', { name: first.title }).waitFor();
   await screenshot(starter, 'astro-beginner');
+  await starter.getByRole('button', { name: 'quotation marks', exact: true }).hover();
+  await starter.getByRole('tooltip').getByText('Quotation marks', { exact: true }).waitFor();
+  await starter.keyboard.press('Escape');
   for (const [index, exercise] of first.exercises.entries()) {
     await answer(starter, exercise);
     await button(starter, 'Check answer').click();

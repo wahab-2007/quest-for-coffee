@@ -64,6 +64,7 @@ export function javaProseRenderer(...sources) {
 function isReference(word, text, index, names) {
   const before = text.slice(0, index);
   const after = text.slice(index + word.length);
+  if (word === 'double' && /^\s+quotes?\b/.test(after)) return false;
   if (ambiguousKeywords.has(word)) {
     if (word === 'final' && /^\s+(?:class|method|instance|field|reference|variable)\b/.test(after)) return true;
     return /\b(?:the|a|an|Java|keyword|use)\s+$/i.test(before) &&
