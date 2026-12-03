@@ -4,7 +4,7 @@
 
 The static site on `main` contains a linear space-themed study route and the full authored IOOP2 sequence.
 
-- The route lists nine weeks in course order. Each week has twelve lessons and an assessment. Passing the assessment unlocks the following week. Checkpoints are available with mouse, touch and keyboard.
+- The route lists the beginner lessons and nine IOOP2 weeks. Every lesson and assessment is available from the start by mouse, touch, or keyboard.
 - The game includes 108 lessons, 774 lesson exercises, 36 exclusive weekly challenge questions, 14 exercise formats, nine weekly challenges and one cumulative final. Every lesson has a practical explanation and a scenario with feedback for each incorrect choice. The lesson bank includes 18 additional Java output puzzles. The Java library includes eight comparison tables. See the curriculum matrices for deck names and slide ranges.
 - Save files contain completed lessons, assessment results, drafts, revision history, bookmarks, study statistics and settings. Earlier save files load with their learning progress. Local storage keeps a previous valid save for recovery. The UI exports, imports and resets progress.
 - The site uses a dark space palette with static CSS artwork and synthesised music and sound. Audio, contrast and text size are adjustable.
@@ -14,10 +14,10 @@ The static site on `main` contains a linear space-themed study route and the ful
 | Check | Evidence |
 | --- | --- |
 | Curriculum | Nine weeks and 108 checkpoints validated. All 810 exercise IDs and canonical answers checked. All 14 formats represented. |
-| Node | 17 tests passed. The progression test walked the complete dependency chain through all nine weekly gates and the final. |
+| Node | Tests cover completing lessons in any order, saving progress, and reaching the final with a fresh save. |
 | Java lesson examples | All 108 compiled with Java 17 targeting on JDK 21. 107 ran and matched expected output. The JFrame example was compile-only in the headless verifier and opened in a separate virtual-display check. |
 | Java output exercises | All 123 prediction questions matched real Java output, including the eight weekly challenge snippets. |
-| Browser | Chromium desktop and touch/mobile production journeys passed under `/quest-for-coffee/`. The desktop run covered an applied scenario with feedback, a hint, draft reload, completion and unlock, revision, settings, export/import, and answer review after a practice examination. A seeded fixture completed a weekly assessment and unlocked the next week. Checks also cover progress after reload, locked and completed checkpoints, the final assessment and touch navigation. A separate browser fixture exercised all 14 input formats. |
+| Browser | Chromium desktop and touch/mobile tests cover opening advanced lessons and the final with a fresh save, draft reload, revision, settings, save import and export, and reviewing assessment answers. A separate fixture exercises all 14 input formats. |
 | Visual review | Captured and inspected the course route, lesson and mobile screens. The browser suite writes screenshots to `test-results/`. |
 | Production build | Vite built the site for the Pages subpath. The hosted production URL and the GitHub Actions run remain unverified from this machine. |
 

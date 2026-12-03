@@ -79,8 +79,7 @@
   background: transparent;
   color: var(--ink);
 }
-.checkpoint:hover:enabled { border-color: var(--control); background: var(--night); }
-.checkpoint:disabled { color: var(--muted); }
+.checkpoint:hover { border-color: var(--control); background: var(--night); }
 .checkpoint[aria-current="step"] { border-color: var(--focus); background: var(--route-active); }
 .checkpoint[aria-current="step"] .route-node { border-color: var(--route-active-edge); background: var(--focus); box-shadow: 0 0 .65rem var(--route-active-halo); }
 .checkpoint[aria-current="step"] .checkpoint-status { color: var(--route-active-ink); font-weight: 700; }

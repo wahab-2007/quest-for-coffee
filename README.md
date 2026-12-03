@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Follow the route from top to bottom. Select a checkpoint or use **Continue course** to open the next lesson or assessment. Lessons unlock in order, and passing a weekly assessment unlocks the following week.
+Open the URL printed by Vite. Open any lesson or assessment from the route, or use **Continue course** to follow the suggested order.
 
 Choose **Start from zero** for the optional beginner path. Hover over, focus, or tap a dotted term in a lesson for its definition. The **Glossary** menu opens the full searchable dictionary.
 

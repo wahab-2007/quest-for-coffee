@@ -44,8 +44,7 @@ try {
   assert.equal(await page.locator('#space-drift-mobile').isVisible(), false);
   await assertBackdropMoves(page, '#space-drift');
   assert.equal(await gate(page, 'w1-01').getAttribute('aria-current'), 'step');
-  assert.equal(await gate(page, 'w1-02').isDisabled(), true);
-  assert.equal(await gate(page, 'final').isDisabled(), true);
+  assert.equal(await page.locator('.checkpoint:disabled').count(), 0);
   assert.equal(await page.locator('#course-progress').innerText(), '0 / 108 lessons complete');
   assert.equal(await page.locator('.course-week[data-week="1"] .week-state').innerText(), '0 / 12 lessons');
   await screenshot(page, 'astro-route', { fullPage: true });
@@ -57,7 +56,13 @@ try {
   assert.equal(await weekTwo.getAttribute('open'), null);
   await weekTwo.locator('summary').click();
   assert.equal(await gate(page, 'w2-01').isVisible(), true);
-  assert.equal(await gate(page, 'w2-01').isDisabled(), true);
+  await gate(page, 'w2-01').click();
+  await page.getByRole('heading', { name: byId.get('w2-01').title }).waitFor();
+  await button(page, 'Close').click();
+  await direct(page, 'boss/final');
+  await page.getByRole('heading', { name: 'Final assessment' }).waitFor();
+  await button(page, 'Guided practice').waitFor();
+  await button(page, 'Close').click();
   await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   const explanation = page.getByRole('region', { name: 'Explanation', exact: true });
@@ -137,7 +142,7 @@ try {
   assert.match(await gate(page, 'w1-01').getAttribute('data-state'), /completed|revision/);
   assert.equal(await gate(page, 'w1-02').getAttribute('aria-current'), 'step');
   assert.equal(await gate(page, 'w1-02').isEnabled(), true);
-  assert.equal(await gate(page, 'w1-03').isDisabled(), true);
+  assert.equal(await gate(page, 'w1-03').isEnabled(), true);
   assert.equal(await page.locator('.course-week[data-week="1"] .week-state').innerText(), '1 / 12 lessons');
   assert.equal(await page.locator('#resume-position').isVisible(), false);
   await page.reload();
@@ -324,7 +329,7 @@ try {
   assert.deepEqual(errors, [], 'Screens and mobile loading without browser errors or missing assets');
   await runExerciseBrowserChecks(browser, url);
   console.log('PASS ambient artwork: desktop motion, lesson pause and resume, static reduced motion, and mobile hero layout.');
-  console.log('PASS production mobile, course checkpoints and assessment gating; all 14 interaction formats passed the isolated browser fixture.');
+  console.log('PASS production mobile and open checkpoints; all 14 interaction formats passed the isolated browser fixture.');
 } finally {
   await browser?.close();
   server?.kill();

@@ -226,35 +226,21 @@ export function dueReviews(save, now = Date.now()) {
     .map(([id, info]) => ({ id, ...info }));
 }
 
-export function weekUnlocked(save, week) {
-  return Number.isInteger(week) && week >= 0 && week <= 9 && (week <= 1 || !!save.bosses['boss-' + (week - 1)]);
-}
-
 export function lessonStatus(save, id, allLessons) {
   if (id === 'final' || id === 'boss-final') {
-    return save.bosses.final ? 'completed'
-      : Array.from({ length: 9 }, (_, index) => save.bosses['boss-' + (index + 1)]).every(Boolean) ? 'available' : 'locked';
+    return save.bosses.final ? 'completed' : 'available';
   }
-  const boss = /^boss-([1-9])$/.exec(id);
-  if (boss) {
+  if (/^boss-[1-9]$/.test(id)) {
     const done = save.bosses[id];
-    if (done) return done.score === done.total ? 'perfect' : 'completed';
-    const week = Number(boss[1]);
-    const needed = allLessons.filter(lesson => lesson.week === week);
-    return weekUnlocked(save, week) && needed.length && needed.every(lesson => save.lessons[lesson.id]) ? 'available' : 'locked';
+    return done ? (done.score === done.total ? 'perfect' : 'completed') : 'available';
   }
-  const index = allLessons.findIndex(lesson => lesson.id === id);
-  if (index < 0) return 'locked';
-  const lesson = allLessons[index];
+  const lesson = allLessons.find(item => item.id === id);
+  if (!lesson) return undefined;
   const completed = save.lessons[id];
   if (completed) {
     const exerciseIds = (lesson.exercises ?? []).map(exercise => typeof exercise === 'string' ? exercise : exercise.id);
     if (exerciseIds.some(key => save.review[key]?.due <= Date.now())) return 'revision';
     return completed.mastered ? 'perfect' : 'completed';
   }
-  if (!weekUnlocked(save, lesson.week)) return 'locked';
-  const previous = allLessons[index - 1];
-  if (previous?.week === lesson.week && !save.lessons[previous.id]) return 'locked';
-  if (lesson.prerequisites?.some(key => !save.lessons[key])) return 'locked';
   return 'available';
 }

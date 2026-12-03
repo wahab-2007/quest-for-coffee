@@ -15,7 +15,6 @@ import { themes } from './ui/themes.js';
 import {
   freshSave, loadSave, storeSave, exportSave, importSave, completeLesson, completeBoss,
   recordMistake, reviewExercise, dueReviews, lessonStatus,
-  weekUnlocked,
 } from './systems/save.js';
 import { downloadJson, escape, shell } from './ui/shell.js';
 import { conceptNotesMarkup, formatAnswer, launchLearning, resultsMarkup, walkthroughMarkup } from './ui/learning.js';
@@ -31,7 +30,6 @@ const { ordered: allLessons, byId, exerciseIndex } = curriculum;
 const beginnerLessons = curriculum.inWeek(0);
 const lessons = allLessons.filter(lesson => lesson.week !== 0);
 const status = id => lessonStatus(save, id, allLessons);
-const isAvailable = id => status(id) !== 'locked';
 const finished = id => Boolean(save.lessons[id] || save.bosses[id]);
 const countFinished = () => lessons.filter(item => finished(item.id)).length;
 const settingKeys = ['master', 'music', 'sfx', 'ambience'];
@@ -102,9 +100,9 @@ function route(path) {
 
 function restoreRoute() {
   const [section, id] = location.hash.slice(1).split('/');
-  if (section === 'lesson' && byId.has(id) && isAvailable(id)) {
+  if (section === 'lesson' && byId.has(id)) {
     startLesson(id);
-  } else if (section === 'boss' && /^(?:boss-[1-9]|final)$/.test(id) && isAvailable(id)) {
+  } else if (section === 'boss' && /^(?:boss-[1-9]|final)$/.test(id)) {
     startBoss(id);
   } else if (pageViews.has(section)) {
     open(section);
@@ -117,11 +115,11 @@ function restoreRoute() {
 function nextObjective() {
   for (const { week } of weeks) {
     const lesson = curriculum.inWeek(week).find(item => !finished(item.id));
-    if (lesson && isAvailable(lesson.id)) return lesson;
+    if (lesson) return lesson;
     const id = 'boss-' + week;
-    if (isAvailable(id) && !finished(id)) return { id, title: challengeName(week), week };
+    if (!finished(id)) return { id, title: challengeName(week), week };
   }
-  if (isAvailable('final') && !finished('final')) return { id: 'final', title: 'Final assessment', week: 9 };
+  if (!finished('final')) return { id: 'final', title: 'Final assessment', week: 9 };
   return null;
 }
 
@@ -150,7 +148,7 @@ function updateCourse() {
     }));
     if (week) checkpoints.push(checkpoint('boss-' + week, challengeName(week), '↓'));
     if (week === weeks.length) checkpoints.push(checkpoint('final', 'Final assessment', '↓'));
-    return { week, topic, checkpoints, unlocked: weekUnlocked(save, week), completed: week ? finished('boss-' + week) : !beginner };
+    return { week, topic, checkpoints };
   });
   updateMap(find('#course-route'), sections, active?.id);
 }
@@ -230,7 +228,7 @@ function open(view) {
 
 function startLesson(id) {
   const lesson = byId.get(id);
-  if (!lesson || !isAvailable(id)) { say('Complete the previous checkpoint to open this lesson.'); return; }
+  if (!lesson) return;
   cleanPanel();
   route('lesson/' + id);
   audio.setScene('lesson');
@@ -277,7 +275,6 @@ function isDraft(draft, lesson) {
 }
 
 function startBoss(id) {
-  if (!isAvailable(id)) { say('Finish the earlier checkpoints before taking this challenge.'); return; }
   const final = id === 'final';
   const week = Number(id.slice(-1));
   const name = final ? 'Final assessment' : challengeName(week);
@@ -374,14 +371,13 @@ function complete(summary, title, description, next, showAccuracy = false) {
 }
 
 function goTo(id) {
-  if (!isAvailable(id)) { say('This checkpoint is locked.'); return; }
   if (byId.has(id)) startLesson(id);
   else startBoss(id);
 }
 
 function checkpoint(id, title, number) {
   const state = status(id);
-  const label = { locked: 'Locked', available: 'Available', completed: 'Complete', perfect: 'Complete', revision: 'Review due' }[state];
+  const label = { available: 'Available', completed: 'Complete', perfect: 'Complete', revision: 'Review due' }[state];
   return { id, title, number, state, label };
 }
 
@@ -487,7 +483,7 @@ function bindLibrary() {
         ${conceptNotesMarkup(lesson, prose)}
         <small class="muted">${escape(lesson.source)}</small>
         <div class="panel-actions"><button class="button compact" data-review="${lesson.exercises[0].id}">Practise</button>
-        ${isAvailable(lesson.id) ? `<button class="button compact" data-checkpoint="${lesson.id}">Go to checkpoint</button>` : ''}</div>
+        <button class="button compact" data-checkpoint="${lesson.id}">Go to checkpoint</button></div>
       </details>`;
     }).join('');
     results.innerHTML = comparisonMarkup + lessonMarkup || '<p class="muted">No matching concepts.</p>';

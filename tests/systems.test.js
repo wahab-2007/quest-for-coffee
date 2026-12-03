@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   completeBoss, completeLesson, dueReviews, exportSave, freshSave, importSave, lessonStatus, loadSave,
-  recordMistake, reviewExercise, storeSave, weekUnlocked,
+  recordMistake, reviewExercise, storeSave,
 } from '../src/systems/save.js';
 
 const lesson = { total: 6, score: 6, firstCorrect: 6, attempts: 6, revealed: 0 };
@@ -31,24 +31,22 @@ test('lesson retries retain mastery and assessments retain the best passing resu
   assert.equal(save.bosses.final.score, 6);
 });
 
-test('only the next checkpoint is available, with boss gates between weeks', () => {
+test('fresh saves can open any checkpoint and keep completion and review states', () => {
   const save = freshSave();
   assert.equal(lessonStatus(save, 'w1-01', curriculum), 'available');
-  assert.equal(lessonStatus(save, 'w1-02', curriculum), 'locked');
-  assert.equal(lessonStatus(save, 'boss-1', curriculum), 'locked');
-  assert.equal(weekUnlocked(save, 2), false);
+  assert.equal(lessonStatus(save, 'w1-02', curriculum), 'available');
+  assert.equal(lessonStatus(save, 'w2-01', curriculum), 'available');
+  assert.equal(lessonStatus(save, 'boss-1', curriculum), 'available');
+  assert.equal(lessonStatus(save, 'final', curriculum), 'available');
+  assert.equal(lessonStatus(save, 'unknown', curriculum), undefined);
   completeLesson(save, 'w1-01', lesson);
   assert.equal(lessonStatus(save, 'w1-01', curriculum), 'perfect');
   recordMistake(save, 'w1-01-e1', ['scope'], Date.now() - day);
   assert.equal(lessonStatus(save, 'w1-01', curriculum), 'revision');
-  assert.equal(lessonStatus(save, 'w1-02', curriculum), 'available');
-  assert.equal(lessonStatus(save, 'boss-1', curriculum), 'locked');
   completeLesson(save, 'w1-02', { ...lesson, score: 5, firstCorrect: 4 });
   assert.equal(lessonStatus(save, 'w1-02', curriculum), 'completed');
-  assert.equal(lessonStatus(save, 'boss-1', curriculum), 'available');
   completeBoss(save, 'boss-1', { score: 5, total: 6 });
-  assert.equal(weekUnlocked(save, 2), true);
-  assert.equal(lessonStatus(save, 'w2-01', curriculum), 'available');
+  assert.equal(lessonStatus(save, 'boss-1', curriculum), 'completed');
 });
 
 test('revision moves between same-day practice and one, three, seven and fourteen days', () => {
@@ -125,7 +123,6 @@ test('legacy saves retain lessons, assessment passes, drafts and preferences wit
   assert.deepEqual(saved.drafts, old.drafts);
   assert.equal(saved.settings.music, 0.1);
   assert.equal(saved.settings.theme, 'astro');
-  assert.equal(weekUnlocked(saved, 2), true);
   assert.equal('pointer' in saved.settings, false);
   for (const field of ['beans', 'lifetimeBeans', 'inventory', 'mapWeek', 'explored']) {
     assert.equal(field in saved, false);
