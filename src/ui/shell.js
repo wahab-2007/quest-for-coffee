@@ -21,10 +21,14 @@ export function shell(boardMarkup) {
         <div class="page-intro">
           <canvas id="space-drift-mobile" aria-hidden="true"></canvas>
           <div><p class="eyebrow">COMPSCI 2001 · IOOP2</p><h1 id="map-title" tabindex="-1">Java study route</h1></div>
-          <div class="course-actions">
+          <div class="course-overview">
             <p id="course-progress" class="muted"></p>
-            <button class="button primary" id="next-checkpoint" data-action="next-checkpoint">
-              <span id="next-checkpoint-label">Continue course</span> <span aria-hidden="true">↓</span>
+            <progress id="course-meter" value="0" aria-label="Lessons completed"></progress>
+          </div>
+          <div class="course-actions">
+            <button class="button primary" id="continuous-course" data-action="continuous-course">Start continuous course</button>
+            <button class="button" id="next-checkpoint" data-action="next-checkpoint">
+              <span id="next-checkpoint-label">Next checkpoint</span> <span aria-hidden="true">↓</span>
             </button>
             <button class="button" id="beginner-checkpoint" data-action="beginner-checkpoint">Start from zero</button>
             <p id="resume-position" class="muted" hidden></p>

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Open any lesson or assessment from the route, or use **Continue course** to follow the suggested order.
+Open the URL printed by Vite. **Start continuous course** guides you through all 117 lessons, starting with the basics and moving straight to the next lesson after the last question. Both modes share lesson progress and resume saved answers. You can also open any lesson or assessment from the route or use **Next checkpoint** to follow the suggested order.
 
 Choose **Start from zero** for the optional beginner path. Hover over, focus, or tap a dotted term in a lesson for its definition. The **Glossary** menu opens the full searchable dictionary.
 

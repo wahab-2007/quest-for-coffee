@@ -5,6 +5,7 @@
 The static site on `main` contains a linear space-themed study route and the full authored IOOP2 sequence.
 
 - The route lists the beginner lessons and nine IOOP2 weeks. Every lesson and assessment is available from the start by mouse, touch, or keyboard.
+- Continuous course mode brings all 117 lessons into one session. It saves each lesson as you finish and uses the same progress and drafts as individual checkpoints.
 - The game includes 108 lessons, 774 lesson exercises, 36 exclusive weekly challenge questions, 14 exercise formats, nine weekly challenges and one cumulative final. Every lesson has a practical explanation and a scenario with feedback for each incorrect choice. The lesson bank includes 18 additional Java output puzzles. The Java library includes eight comparison tables. See the curriculum matrices for deck names and slide ranges.
 - Save files contain completed lessons, assessment results, drafts, revision history, bookmarks, study statistics and settings. Earlier save files load with their learning progress. Local storage keeps a previous valid save for recovery. The UI exports, imports and resets progress.
 - The site uses a dark space palette with static CSS artwork and synthesised music and sound. Audio, contrast and text size are adjustable.

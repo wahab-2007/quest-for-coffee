@@ -3,7 +3,7 @@ import { javaProseRenderer } from '../exercises/inline-code.js';
 import { escape } from './shell.js';
 import { markGlossaryTerms } from './glossary.js';
 
-export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, ui }) {
+export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, finishLabel = 'Finish', ui }) {
   const total = questions.length;
   const data = draft && draft.step >= 0 ? draft : { step: 0, results: [], tries: 0, hint: 0, answer: null };
   let mounted;
@@ -34,7 +34,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       <div class="answer-tools">
         ${delayed ? '<button class="button" id="skip-exercise">Skip</button>' : '<button class="button" id="hint-step">Get hint</button>'}
         <button class="button" id="bookmark-exercise" ${delayed ? 'hidden' : ''}>${ui.bookmarked(exercise.id) ? 'Remove bookmark' : 'Bookmark'}</button>
-        <button class="button primary" id="next-exercise" disabled>${data.step === total - 1 ? 'Finish' : 'Continue'} <span aria-hidden="true">→</span></button>
+        <button class="button primary" id="next-exercise" disabled>${data.step === total - 1 ? escape(finishLabel) : 'Continue'} <span aria-hidden="true">→</span></button>
       </div>
       <div class="hint-text" id="hint-text" hidden></div>`;
 
@@ -130,6 +130,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
     data.hint = 0;
     data.accepted = false;
     data.answer = null;
+    if (data.step === total) { finish(); return; }
     ui.save(data);
     paintQuestion();
     focusQuestion();

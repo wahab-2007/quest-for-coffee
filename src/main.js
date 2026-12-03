@@ -31,7 +31,7 @@ const beginnerLessons = curriculum.inWeek(0);
 const lessons = allLessons.filter(lesson => lesson.week !== 0);
 const status = id => lessonStatus(save, id, allLessons);
 const finished = id => Boolean(save.lessons[id] || save.bosses[id]);
-const countFinished = () => lessons.filter(item => finished(item.id)).length;
+const countFinished = () => allLessons.filter(item => finished(item.id)).length;
 const settingKeys = ['master', 'music', 'sfx', 'ambience'];
 const movementPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const challengeName = week => `Week ${week} assessment`;
@@ -100,7 +100,9 @@ function route(path) {
 
 function restoreRoute() {
   const [section, id] = location.hash.slice(1).split('/');
-  if (section === 'lesson' && byId.has(id)) {
+  if (section === 'continuous') {
+    startContinuous(id);
+  } else if (section === 'lesson' && byId.has(id)) {
     startLesson(id);
   } else if (section === 'boss' && /^(?:boss-[1-9]|final)$/.test(id)) {
     startBoss(id);
@@ -130,13 +132,21 @@ function updateCourse() {
   const resume = active && byId.has(active.id) ? inProgressDraft(active) : undefined;
   next.hidden = !active;
   next.title = active?.title ?? '';
-  find('#next-checkpoint-label').textContent = resume ? 'Resume lesson' : 'Continue course';
+  find('#next-checkpoint-label').textContent = resume ? 'Resume lesson' : 'Next checkpoint';
   const position = find('#resume-position');
   position.hidden = !resume;
   position.textContent = resume ? `Question ${resume.step + 1} of ${active.exercises.length}` : '';
   if (resume) next.setAttribute('aria-describedby', position.id);
   else next.removeAttribute('aria-describedby');
-  find('#course-progress').textContent = `${countFinished()} / ${lessons.length} lessons complete`;
+  const done = countFinished();
+  find('#course-progress').textContent = `${done} / ${allLessons.length} lessons complete`;
+  const meter = find('#course-meter');
+  meter.max = allLessons.length;
+  meter.value = done;
+  const continuous = nextContinuousLesson();
+  const continuousStarted = continuous && (continuous !== allLessons[0] || inProgressDraft(continuous));
+  find('#continuous-course').textContent = !continuous ? 'Review continuous course' :
+    continuousStarted ? 'Resume continuous course' : 'Start continuous course';
   const beginner = nextBeginner();
   const beginnerButton = find('#beginner-checkpoint');
   beginnerButton.textContent = beginner?.id === beginnerLessons[0].id ? 'Start from zero' :
@@ -155,6 +165,10 @@ function updateCourse() {
 
 function nextBeginner() {
   return beginnerLessons.find(lesson => !finished(lesson.id));
+}
+
+function nextContinuousLesson() {
+  return allLessons.find(lesson => !finished(lesson.id));
 }
 
 function showPanel(label, title, learning = false) {
@@ -226,18 +240,29 @@ function open(view) {
   if (view === 'exam') content.querySelector('form').onsubmit = setupExam;
 }
 
-function startLesson(id) {
+function startContinuous(id) {
+  const lesson = nextContinuousLesson() ?? byId.get(id) ?? allLessons[0];
+  startLesson(lesson.id, true);
+}
+
+function startLesson(id, continuous = false) {
   const lesson = byId.get(id);
   if (!lesson) return;
   cleanPanel();
-  route('lesson/' + id);
+  route((continuous ? 'continuous/' : 'lesson/') + id);
   audio.setScene('lesson');
   const beginner = lesson.week === 0;
   if (beginner) find('[data-week="0"]').open = true;
   const draft = save.drafts[id];
+  const position = allLessons.indexOf(lesson) + 1;
+  const reviewing = continuous && finished(id);
+  const next = continuous && allLessons.slice(position).find(item => reviewing || !finished(item.id));
+  const kind = continuous ? `Continuous course · Lesson ${position} of ${allLessons.length}` :
+    `${beginner ? 'Java from zero' : 'Week ' + lesson.week} · Lesson ${Number(id.split('-')[1])}`;
   activeSession = launchLearning({
-    lesson, questions: lesson.exercises, kind: `${beginner ? 'Java from zero' : 'Week ' + lesson.week} · Lesson ${Number(id.split('-')[1])}`,
+    lesson, questions: lesson.exercises, kind,
     title: lesson.title, draft: isDraft(draft, lesson) ? draft : undefined,
+    finishLabel: continuous ? (next ? 'Next lesson' : reviewing ? 'Finish review' : 'Finish course') : undefined,
     ui: sessionTools({
       draft: data => {
         save.drafts[id] = data;
@@ -248,7 +273,19 @@ function startLesson(id) {
         delete save.drafts[id];
         completeLesson(save, id, summary);
         persist();
-        complete(summary, 'Lesson complete', lesson.concepts.join(' · '), (beginner && nextBeginner()) || nextObjective());
+        if (!continuous) {
+          complete(summary, 'Lesson complete', lesson.concepts.join(' · '), (beginner && nextBeginner()) || nextObjective());
+          return;
+        }
+        updateCourse();
+        if (next) startLesson(next.id, true);
+        else {
+          cleanPanel();
+          route('course');
+          showPanel('Continuous course', reviewing ? 'Review complete' : 'Course complete');
+          content.innerHTML = `<p class="intro">${countFinished()} of ${allLessons.length} lessons complete.</p>
+            <button class="button primary" data-action="close">Back to course</button>`;
+        }
       },
     }),
   });
@@ -587,6 +624,7 @@ game.addEventListener('click', event => {
     if (next) goTo(next.id);
   }
   if (action === 'beginner-checkpoint') goTo((nextBeginner() ?? beginnerLessons[0]).id);
+  if (action === 'continuous-course') startContinuous();
   if (action === 'reset') resetMarkup();
   if (action === 'confirm-reset') {
     save = freshSave();

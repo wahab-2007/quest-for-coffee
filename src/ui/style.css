@@ -237,8 +237,9 @@ code, pre { font-family: ui-monospace, monospace; }
 }
 .eyebrow { color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .105em; text-transform: uppercase; }
 .page-intro h1 { font: 720 clamp(2rem, 5vw, 3.1rem)/1.08 var(--heading); letter-spacing: -.036em; margin: .22rem 0 .72rem; }
-.course-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem 1rem; }
-.course-actions p { font-size: .89rem; }
+.course-overview { display: grid; gap: .35rem; max-width: 17rem; margin-bottom: .9rem; }
+.course-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.course-overview p, .course-actions p { font-size: .89rem; }
 .intro { color: var(--muted); max-width: 62ch; line-height: 1.52; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 2.65rem; padding: .52rem .88rem; background: var(--card); color: var(--ink); border: 1px solid var(--control); border-radius: .55rem; font-weight: 680; text-decoration: none; }
 .button:hover:not(:disabled) { background: var(--hover); border-color: var(--hover-edge); }

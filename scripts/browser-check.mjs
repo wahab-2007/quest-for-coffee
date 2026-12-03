@@ -8,7 +8,7 @@ import { readCurriculum } from './read-curriculum.mjs';
 import { runExerciseBrowserChecks } from '../tests/browser-exercises.mjs';
 import { completeLesson, freshSave } from '../src/systems/save.js';
 
-const { byId, inWeek, exerciseIndex } = await readCurriculum();
+const { ordered, byId, inWeek, exerciseIndex } = await readCurriculum();
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
   (!process.env.QUEST_BUNDLED_CHROMIUM && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
 const base = '/quest-for-coffee/';
@@ -45,7 +45,7 @@ try {
   await assertBackdropMoves(page, '#space-drift');
   assert.equal(await gate(page, 'w1-01').getAttribute('aria-current'), 'step');
   assert.equal(await page.locator('.checkpoint:disabled').count(), 0);
-  assert.equal(await page.locator('#course-progress').innerText(), '0 / 108 lessons complete');
+  assert.equal(await page.locator('#course-progress').innerText(), `0 / ${ordered.length} lessons complete`);
   assert.equal(await page.locator('.course-week[data-week="1"] .week-state').innerText(), '0 / 12 lessons');
   await screenshot(page, 'astro-route', { fullPage: true });
   await page.keyboard.press('Tab');
@@ -147,7 +147,7 @@ try {
   assert.equal(await page.locator('#resume-position').isVisible(), false);
   await page.reload();
   await page.getByRole('heading', { name: 'Java study route' }).waitFor();
-  assert.equal(await page.locator('#course-progress').innerText(), '1 / 108 lessons complete');
+  assert.equal(await page.locator('#course-progress').innerText(), `1 / ${ordered.length} lessons complete`);
 
   await button(page, 'Revision').click();
   await page.getByText('Earlier mistakes · 2', { exact: true }).waitFor();
@@ -192,7 +192,7 @@ try {
   assert.deepEqual(await currentPalette(page), astro);
   await button(page, 'Close').click();
 
-  await button(page, 'Continue course').click();
+  await button(page, 'Next checkpoint').click();
   const second = byId.get('w1-02');
   await page.getByRole('heading', { name: second.title }).waitFor();
   for (const exercise of second.exercises) {
@@ -275,20 +275,58 @@ try {
   await starter.getByRole('button', { name: 'quotation marks', exact: true }).hover();
   await starter.getByRole('tooltip').getByText('Quotation marks', { exact: true }).waitFor();
   await starter.keyboard.press('Escape');
-  for (const [index, exercise] of first.exercises.entries()) {
-    await answer(starter, exercise);
-    await button(starter, 'Check answer').click();
-    await button(starter, index === first.exercises.length - 1 ? 'Finish' : 'Continue').click();
-  }
+  await finishLesson(starter, first, 'Finish');
   await starter.getByRole('heading', { name: 'Lesson complete' }).waitFor();
   await button(starter, 'Course route').click();
   assert.equal(await gate(starter, 'w0-01').getAttribute('data-state'), 'perfect');
   assert.equal(await gate(starter, 'w0-02').isEnabled(), true);
   assert.equal(await gate(starter, 'w1-01').isEnabled(), true);
-  assert.equal(await starter.locator('#course-progress').innerText(), '0 / 108 lessons complete');
+  assert.equal(await starter.locator('#course-progress').innerText(), `1 / ${ordered.length} lessons complete`);
   await button(starter, 'Continue basics').click();
   await starter.getByRole('heading', { name: inWeek(0)[1].title }).waitFor();
   await starter.close();
+
+  const remaining = [ordered[0], inWeek(1)[1], ordered.at(-1)];
+  const progress = freshSave();
+  for (const lesson of ordered.filter(lesson => !remaining.includes(lesson))) {
+    const total = lesson.exercises.length;
+    completeLesson(progress, lesson.id, { score: total, total, firstCorrect: total });
+  }
+  const continuous = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+  observe(continuous, errors);
+  await continuous.addInitScript(value => {
+    if (!localStorage.getItem('quest-for-coffee.save.v1')) {
+      localStorage.setItem('quest-for-coffee.save.v1', JSON.stringify(value));
+    }
+  }, progress);
+  await continuous.goto(url);
+  await button(continuous, 'Start continuous course').click();
+  await continuous.getByRole('heading', { name: remaining[0].title }).waitFor();
+  await continuous.getByText(`Continuous course · Lesson 1 of ${ordered.length}`, { exact: true }).waitFor();
+  await answer(continuous, remaining[0].exercises[0]);
+  await continuous.reload();
+  await continuous.getByRole('heading', { name: remaining[0].title }).waitFor();
+  assert.equal(await exerciseBox(continuous).locator('input[type="radio"]:checked').count(), 1);
+  await finishLesson(continuous, remaining[0], 'Next lesson');
+  await continuous.getByRole('heading', { name: remaining[1].title }).waitFor();
+  assert.equal(await continuous.locator('#panel').evaluate(dialog => dialog.open), true);
+  await screenshot(continuous, 'astro-continuous');
+  await button(continuous, 'Close').click();
+  assert.equal(await continuous.locator('#course-meter').evaluate(meter => meter.value), ordered.length - 2);
+  assert.equal(await gate(continuous, remaining[0].id).getAttribute('data-state'), 'perfect');
+  await button(continuous, 'Resume continuous course').click();
+  await continuous.getByRole('heading', { name: remaining[1].title }).waitFor();
+  await finishLesson(continuous, remaining[1], 'Next lesson');
+  await continuous.getByRole('heading', { name: remaining[2].title }).waitFor();
+  await finishLesson(continuous, remaining[2], 'Finish course');
+  await continuous.getByRole('heading', { name: 'Course complete' }).waitFor();
+  await button(continuous, 'Back to course').click();
+  assert.equal(await continuous.locator('#course-progress').innerText(), `${ordered.length} / ${ordered.length} lessons complete`);
+  assert.equal(await continuous.locator('#course-meter').evaluate(meter => meter.position), 1);
+  await button(continuous, 'Review continuous course').click();
+  await continuous.getByRole('heading', { name: remaining[0].title }).waitFor();
+  await continuous.close();
+  console.log('PASS continuous course, shared progress, draft resume, and completion across weeks without assessments.');
 
   const reduced = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
   observe(reduced, errors);
@@ -337,6 +375,14 @@ try {
 
 function button(page, name) {
   return page.getByRole('button', { name, exact: true });
+}
+
+async function finishLesson(page, lesson, finishLabel) {
+  for (const [index, exercise] of lesson.exercises.entries()) {
+    await answer(page, exercise);
+    await button(page, 'Check answer').click();
+    await button(page, index === lesson.exercises.length - 1 ? finishLabel : 'Continue').click();
+  }
 }
 
 async function currentPalette(page) {
