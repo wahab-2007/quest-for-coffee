@@ -38,8 +38,8 @@ try {
   await page.goto(url);
   await page.getByRole('heading', { name: 'Java study route' }).waitFor();
   assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), 'dark');
-  assert.equal(await page.locator('.course-week').count(), 9);
-  assert.equal(await page.locator('.checkpoint').count(), 118);
+  assert.equal(await page.locator('.course-week').count(), 10);
+  assert.equal(await page.locator('.checkpoint').count(), 118 + inWeek(0).length);
   const desktopBackdrop = await paintedBackdrop(page, '#space-drift');
   assert.equal(await page.locator('#space-drift-mobile').isVisible(), false);
   await assertBackdropMoves(page, '#space-drift');
@@ -69,6 +69,16 @@ try {
   assert.ok(explanationBox.x + explanationBox.width <= practiceBox.x + 1, 'Lesson and practice are side by side');
   await page.getByText(byId.get('w1-01').walkthrough[0], { exact: true }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
+  const variable = explanation.getByRole('button', { name: 'variable', exact: true }).first();
+  const definition = page.getByRole('tooltip');
+  await variable.hover();
+  await definition.getByText('Variable', { exact: true }).waitFor();
+  await screenshot(page, 'astro-definition');
+  await page.keyboard.press('Escape');
+  assert.equal(await definition.isVisible(), false);
+  await variable.focus();
+  await definition.getByText('Variable', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
   await page.locator('.lesson-teach code.java-inline').getByText('public static void main(String[] args)', { exact: true }).waitFor();
   await page.locator('.lesson-teach code.java-inline').getByText('int tickets = 3;', { exact: true }).waitFor();
   await assertBackdropStill(desktopBackdrop, 'while the lesson is open');
@@ -244,6 +254,34 @@ try {
   assert.equal(await gate(display, 'w2-01').getAttribute('aria-current'), 'step');
   await display.close();
 
+  const starter = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+  observe(starter, errors);
+  await starter.goto(url);
+  await button(starter, 'Glossary').click();
+  await starter.getByRole('heading', { name: 'Java glossary' }).waitFor();
+  await starter.getByLabel('Find a Java term').fill('short circuit');
+  await starter.getByText('Short-circuiting', { exact: true }).waitFor();
+  await screenshot(starter, 'astro-glossary');
+  await button(starter, 'Close').click();
+  await button(starter, 'Start from zero').click();
+  const first = inWeek(0)[0];
+  await starter.getByRole('heading', { name: first.title }).waitFor();
+  await screenshot(starter, 'astro-beginner');
+  for (const [index, exercise] of first.exercises.entries()) {
+    await answer(starter, exercise);
+    await button(starter, 'Check answer').click();
+    await button(starter, index === first.exercises.length - 1 ? 'Finish' : 'Continue').click();
+  }
+  await starter.getByRole('heading', { name: 'Lesson complete' }).waitFor();
+  await button(starter, 'Course route').click();
+  assert.equal(await gate(starter, 'w0-01').getAttribute('data-state'), 'perfect');
+  assert.equal(await gate(starter, 'w0-02').isEnabled(), true);
+  assert.equal(await gate(starter, 'w1-01').isEnabled(), true);
+  assert.equal(await starter.locator('#course-progress').innerText(), '0 / 108 lessons complete');
+  await button(starter, 'Continue basics').click();
+  await starter.getByRole('heading', { name: inWeek(0)[1].title }).waitFor();
+  await starter.close();
+
   const reduced = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
   observe(reduced, errors);
   await reduced.goto(url);
@@ -269,6 +307,8 @@ try {
   await gate(mobile, 'w1-01').tap();
   await mobile.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await screenshot(mobile, 'astro-mobile-lesson');
+  await mobile.getByRole('button', { name: 'variable', exact: true }).first().tap();
+  await mobile.getByRole('tooltip').getByText('Variable', { exact: true }).waitFor();
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   const mobileExplanation = await mobile.getByRole('region', { name: 'Explanation', exact: true }).boundingBox();
   const mobilePractice = await mobile.getByRole('region', { name: 'Practice', exact: true }).boundingBox();

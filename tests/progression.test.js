@@ -28,5 +28,22 @@ test('every checkpoint and all nine weekly assessments lead to a reachable final
   assert.equal(completeBoss(save, 'final', { score: 23, total: 27 }), true);
   assert.equal(lessonStatus(save, 'final', ordered), 'completed');
   assert.equal(save.bosses.final.score, 23);
-  assert.equal(Object.keys(save.lessons).length, ordered.length);
+  assert.equal(Object.keys(save.lessons).length, ordered.filter(lesson => lesson.week !== 0).length);
+});
+
+test('beginner lessons progress separately from the nine-week course', async () => {
+  const { ordered, inWeek } = await readCurriculum();
+  let save = freshSave();
+  const beginner = inWeek(0);
+  assert.equal(lessonStatus(save, beginner[1].id, ordered), 'locked');
+  assert.equal(lessonStatus(save, 'w1-01', ordered), 'available');
+  for (const lesson of beginner) {
+    assert.equal(lessonStatus(save, lesson.id, ordered), 'available');
+    const total = lesson.exercises.length;
+    completeLesson(save, lesson.id, { score: total, total, firstCorrect: total });
+    save = importSave(exportSave(save));
+    assert.equal(lessonStatus(save, lesson.id, ordered), 'perfect');
+  }
+  assert.equal(lessonStatus(save, 'w1-01', ordered), 'available');
+  assert.equal(lessonStatus(save, 'w1-02', ordered), 'locked');
 });

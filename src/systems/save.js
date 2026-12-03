@@ -227,7 +227,7 @@ export function dueReviews(save, now = Date.now()) {
 }
 
 export function weekUnlocked(save, week) {
-  return Number.isInteger(week) && week >= 1 && week <= 9 && (week === 1 || !!save.bosses['boss-' + (week - 1)]);
+  return Number.isInteger(week) && week >= 0 && week <= 9 && (week <= 1 || !!save.bosses['boss-' + (week - 1)]);
 }
 
 export function lessonStatus(save, id, allLessons) {

@@ -19,6 +19,7 @@ import {
 } from './systems/save.js';
 import { downloadJson, escape, shell } from './ui/shell.js';
 import { conceptNotesMarkup, formatAnswer, launchLearning, resultsMarkup, walkthroughMarkup } from './ui/learning.js';
+import { bindGlossary, glossaryMarkup, markGlossaryTerms, mountGlossaryTooltip } from './ui/glossary.js';
 
 const root = document.querySelector('#app');
 root.innerHTML = shell(mapMarkup());
@@ -26,8 +27,10 @@ const find = selector => root.querySelector(selector);
 const game = find('#game');
 const panel = find('#panel');
 const content = find('#panel-content');
-const { ordered: lessons, byId, exerciseIndex } = curriculum;
-const status = id => lessonStatus(save, id, lessons);
+const { ordered: allLessons, byId, exerciseIndex } = curriculum;
+const beginnerLessons = curriculum.inWeek(0);
+const lessons = allLessons.filter(lesson => lesson.week !== 0);
+const status = id => lessonStatus(save, id, allLessons);
 const isAvailable = id => status(id) !== 'locked';
 const finished = id => Boolean(save.lessons[id] || save.bosses[id]);
 const countFinished = () => lessons.filter(item => finished(item.id)).length;
@@ -46,6 +49,7 @@ let activeInputAt = Date.now();
 
 const audio = createAudio(save.settings);
 const space = mountSpace(game, themes[0].particles);
+const hideDefinition = mountGlossaryTooltip(panel);
 
 applySettings();
 updateCourse();
@@ -135,19 +139,28 @@ function updateCourse() {
   if (resume) next.setAttribute('aria-describedby', position.id);
   else next.removeAttribute('aria-describedby');
   find('#course-progress').textContent = `${countFinished()} / ${lessons.length} lessons complete`;
-  const sections = weeks.map(({ week, topic }) => {
+  const beginner = nextBeginner();
+  const beginnerButton = find('#beginner-checkpoint');
+  beginnerButton.textContent = beginner?.id === beginnerLessons[0].id ? 'Start from zero' :
+    beginner ? 'Continue basics' : 'Review basics';
+  const sections = [{ week: 0, topic: 'Java from zero' }, ...weeks].map(({ week, topic }) => {
     const checkpoints = curriculum.inWeek(week).map((lesson, index) => ({
       ...checkpoint(lesson.id, lesson.title, String(index + 1).padStart(2, '0')),
       resume: Boolean(inProgressDraft(lesson)),
     }));
-    checkpoints.push(checkpoint('boss-' + week, challengeName(week), '↓'));
+    if (week) checkpoints.push(checkpoint('boss-' + week, challengeName(week), '↓'));
     if (week === weeks.length) checkpoints.push(checkpoint('final', 'Final assessment', '↓'));
-    return { week, topic, checkpoints, unlocked: weekUnlocked(save, week), completed: finished('boss-' + week) };
+    return { week, topic, checkpoints, unlocked: weekUnlocked(save, week), completed: week ? finished('boss-' + week) : !beginner };
   });
   updateMap(find('#course-route'), sections, active?.id);
 }
 
+function nextBeginner() {
+  return beginnerLessons.find(lesson => !finished(lesson.id));
+}
+
 function showPanel(label, title, learning = false) {
+  hideDefinition();
   panel.classList.toggle('learning', learning);
   if (!panel.open) {
     panelOpener = document.activeElement;
@@ -172,6 +185,7 @@ function closePanel({ keepRoute = false, focus = true } = {}) {
   if (!panel.open) return;
   const opener = panelOpener;
   panelOpener = undefined;
+  hideDefinition();
   cleanPanel();
   panel.close();
   space.setPaused(false);
@@ -191,12 +205,13 @@ function focusCourse() {
   (target ?? find('#map-title')).focus();
 }
 
-const pageViews = new Set(['revision', 'library', 'settings', 'exam']);
+const pageViews = new Set(['revision', 'library', 'glossary', 'settings', 'exam']);
 
 function open(view) {
   const pages = {
     revision: ['Study tools', 'Revision', revisionMarkup],
     library: ['Study tools', 'Java reference', libraryMarkup],
+    glossary: ['Study tools', 'Java glossary', glossaryMarkup],
     settings: ['Preferences', 'Settings', settingsMarkup],
     exam: ['Examination', 'Practice examinations', examMarkup],
   };
@@ -209,6 +224,7 @@ function open(view) {
   if (view === 'library' || view === 'revision') audio.setScene('revision');
   if (view === 'settings') bindSettings();
   if (view === 'library') bindLibrary();
+  if (view === 'glossary') bindGlossary(content);
   if (view === 'exam') content.querySelector('form').onsubmit = setupExam;
 }
 
@@ -218,9 +234,11 @@ function startLesson(id) {
   cleanPanel();
   route('lesson/' + id);
   audio.setScene('lesson');
+  const beginner = lesson.week === 0;
+  if (beginner) find('[data-week="0"]').open = true;
   const draft = save.drafts[id];
   activeSession = launchLearning({
-    lesson, questions: lesson.exercises, kind: `Week ${lesson.week} · Lesson ${Number(id.split('-')[1])}`,
+    lesson, questions: lesson.exercises, kind: `${beginner ? 'Java from zero' : 'Week ' + lesson.week} · Lesson ${Number(id.split('-')[1])}`,
     title: lesson.title, draft: isDraft(draft, lesson) ? draft : undefined,
     ui: sessionTools({
       draft: data => {
@@ -232,7 +250,7 @@ function startLesson(id) {
         delete save.drafts[id];
         completeLesson(save, id, summary);
         persist();
-        complete(summary, 'Lesson complete', lesson.concepts.join(' · '), nextObjective());
+        complete(summary, 'Lesson complete', lesson.concepts.join(' · '), (beginner && nextBeginner()) || nextObjective());
       },
     }),
   });
@@ -351,6 +369,7 @@ function complete(summary, title, description, next, showAccuracy = false) {
   const accuracy = showAccuracy ? `<details class="worked-example"><summary>Accuracy by concept</summary><div class="rows">
     ${[...groups].map(([name, [correct, total]]) => `<div class="row"><span>${escape(name)}</span><em>${correct} / ${total}</em></div>`).join('')}</div></details>` : '';
   content.innerHTML = `<p class="intro">${escape(description)}</p>` + resultsMarkup(summary, next && (next.button ?? 'Next checkpoint'), accuracy + rows);
+  for (const answer of content.querySelectorAll('.answer-review')) markGlossaryTerms(answer);
   nextAction = next && (() => goTo(next.id));
 }
 
@@ -454,13 +473,13 @@ function bindLibrary() {
       <p>${referenceProse(item.summary)}</p><div class="table-scroll"><table><thead><tr>${item.headers.map(cell => `<th scope="col">${referenceProse(cell)}</th>`).join('')}</tr></thead>
       <tbody>${item.rows.map(row => `<tr><th scope="row">${referenceProse(row[0])}</th>${row.slice(1).map(cell => `<td>${referenceProse(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="muted">Related checkpoints · ${item.lessons.map(id => escape(byId.get(id)?.title ?? id)).join(' · ')}</p></details>`).join('');
-    const matches = lessons.filter(lesson => {
+    const matches = allLessons.filter(lesson => {
       const text = [lesson.title, lesson.objective, ...lesson.concepts, ...lesson.walkthrough, ...lesson.steps, lesson.practiceDetail].join(' ').toLowerCase();
       return terms.every(term => text.includes(term));
     });
     const lessonMarkup = matches.map(lesson => {
       const prose = javaProseRenderer(lesson.example.code);
-      return `<details class="worked-example"><summary>${escape(lesson.title)} · W${lesson.week}</summary>
+      return `<details class="worked-example"><summary>${escape(lesson.title)} · ${lesson.week ? 'W' + lesson.week : 'Basics'}</summary>
         <p><strong>${prose(lesson.concepts.join(' · '))}</strong></p>
         ${walkthroughMarkup(lesson, prose)}
         <pre class="q-code">${escape(lesson.example.code)}</pre><p>${prose(lesson.example.note)}</p>
@@ -484,7 +503,8 @@ function revisionMarkup() {
   const row = id => {
     const { exercise, lesson } = exerciseIndex.get(id);
     const prose = javaProseRenderer(exercise.code, lesson.example.code);
-    return `<button class="row" data-review="${id}"><span><strong>${prose(exercise.prompt)}</strong><small>Week ${lesson.week} · ${escape(lesson.title)}</small></span><em>Practise</em></button>`;
+    const section = lesson.week ? 'Week ' + lesson.week : 'Java from zero';
+    return `<button class="row" data-review="${id}"><span><strong>${prose(exercise.prompt)}</strong><small>${section} · ${escape(lesson.title)}</small></span><em>Practise</em></button>`;
   };
   const list = (label, ids, empty) => `<details class="week-info" ${ids.length ? 'open' : ''}><summary>${label} · ${ids.length}</summary>
     <div class="rows">${ids.map(row).join('') || '<p class="muted">' + empty + '</p>'}</div></details>`;
@@ -535,7 +555,7 @@ function setupExam(event) {
   const scope = fields.get('scope');
   const count = Number(fields.get('count'));
   const selected = fields.getAll('week').map(Number);
-  const weak = Object.entries(save.review).filter(([id, value]) => exerciseIndex.has(id) && value.misses);
+  const weak = Object.entries(save.review).filter(([id, value]) => exerciseIndex.get(id)?.lesson.week > 0 && value.misses);
   const weakness = new Set(weak.sort((a,b) => b[1].misses - a[1].misses).slice(0, 12).flatMap(([id]) => exerciseIndex.get(id).lesson.concepts));
   const source = scope === 'weak' ? weak.map(([id]) => exerciseIndex.get(id).exercise) : lessons
     .filter(lesson => scope === 'weeks' ? selected.includes(lesson.week) :
@@ -570,6 +590,7 @@ game.addEventListener('click', event => {
     const next = nextObjective();
     if (next) goTo(next.id);
   }
+  if (action === 'beginner-checkpoint') goTo((nextBeginner() ?? beginnerLessons[0]).id);
   if (action === 'reset') resetMarkup();
   if (action === 'confirm-reset') {
     save = freshSave();

@@ -12,6 +12,7 @@ export function shell(boardMarkup) {
         <nav aria-label="Study tools">
           <button class="nav-link" data-action="revision">Revision</button>
           <button class="nav-link" data-action="library">Reference</button>
+          <button class="nav-link" data-action="glossary">Glossary</button>
           <button class="nav-link" data-action="exam">Exams</button>
           <button class="nav-link" data-action="settings">Settings</button>
         </nav>
@@ -25,6 +26,7 @@ export function shell(boardMarkup) {
             <button class="button primary" id="next-checkpoint" data-action="next-checkpoint">
               <span id="next-checkpoint-label">Continue course</span> <span aria-hidden="true">↓</span>
             </button>
+            <button class="button" id="beginner-checkpoint" data-action="beginner-checkpoint">Start from zero</button>
             <p id="resume-position" class="muted" hidden></p>
           </div>
         </div>

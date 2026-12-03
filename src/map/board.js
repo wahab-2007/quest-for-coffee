@@ -14,15 +14,16 @@ export function updateMap(board, sections, activeId) {
     const done = lessons.filter(item => ['completed', 'perfect', 'revision'].includes(item.state)).length;
     const state = completed ? 'Complete' : unlocked ? `${done} / ${lessons.length} lessons` : 'Locked';
     const open = openWeeks.has(String(week)) || (advanced && active);
+    const label = week ? 'Week ' + week : 'Basics';
     return `<details class="course-week" data-week="${week}" ${active ? 'data-active' : ''} ${open ? 'open' : ''}>
       <summary>
         <span class="route-node week-node" aria-hidden="true"></span>
-        <span class="week-number">Week ${week}</span>
+        <span class="week-number">${label}</span>
         <strong>${escape(topic)}</strong>
         <span class="week-state">${state}</span>
         <span class="week-arrow" aria-hidden="true"></span>
       </summary>
-      <ol class="checkpoint-list" aria-label="Week ${week} checkpoints">
+      <ol class="checkpoint-list" aria-label="${label} checkpoints">
         ${checkpoints.map(item => checkpointMarkup(item, item.id === activeId)).join('')}
       </ol>
     </details>`;

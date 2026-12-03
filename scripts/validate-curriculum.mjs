@@ -43,9 +43,10 @@ export function validateExercise(exercise, id = exercise.id) {
   assert.equal(gradeExercise(exercise, null).correct, false, id + ' rejects omitted answer');
 }
 
-for (let week = 1; week <= 9; week++) {
+for (let week = 0; week <= 9; week++) {
   const lessons = curriculum.inWeek(week);
-  assert.ok(lessons.length >= 12, 'Week ' + week + ' needs 12 checkpoints');
+  const minimum = week ? 12 : 8;
+  assert.ok(lessons.length >= minimum, 'Week ' + week + ' needs ' + minimum + ' checkpoints');
   for (const [index, lesson] of lessons.entries()) {
     const id = 'w' + week + '-' + String(index + 1).padStart(2, '0');
     assert.equal(lesson.id, id, 'Consecutive lesson IDs');
@@ -56,11 +57,13 @@ for (let week = 1; week <= 9; week++) {
     knownLessons.add(id);
     assert.ok(populated(lesson.example.code) && populated(lesson.example.note), id + ' worked Java');
     assert.equal(typeof lesson.example.output, 'string', id + ' example output');
-    assert.ok(populated(lesson.practiceDetail), id + ' practical explanation');
-    assert.ok(lesson.exercises.length >= 7, id + ' exercise count');
-    const applied = lesson.exercises.find(exercise => exercise.id === id + '-applied');
-    assert.ok(applied?.type === 'scenario', id + ' applied practice');
-    assert.ok(applied.options.every((_, i) => i === applied.answer || populated(applied.feedback[i])), id + ' distractor feedback');
+    assert.ok(lesson.exercises.length >= (week ? 7 : 4), id + ' exercise count');
+    if (week) {
+      assert.ok(populated(lesson.practiceDetail), id + ' practical explanation');
+      const applied = lesson.exercises.find(exercise => exercise.id === id + '-applied');
+      assert.ok(applied?.type === 'scenario', id + ' applied practice');
+      assert.ok(applied.options.every((_, i) => i === applied.answer || populated(applied.feedback[i])), id + ' distractor feedback');
+    }
     for (const exercise of lesson.exercises) {
       assert.ok(exercise.id.startsWith(id + '-') && curriculum.exerciseIndex.has(exercise.id), id + ' exercise ID shape');
       validateExercise(exercise);
@@ -84,11 +87,11 @@ for (let week = 1; week <= 9; week++) {
   }
 }
 assert.equal(curriculum.byId.size, curriculum.ordered.length, 'Unique lesson identifiers');
-assert.deepEqual(Object.keys(walkthroughs).sort(), [...knownLessons].sort(), 'A walkthrough for each lesson');
+assert.deepEqual(Object.keys(walkthroughs).sort(), [...knownLessons].filter(id => !id.startsWith('w0-')).sort(), 'A walkthrough for each core lesson');
 for (const [id, paragraphs] of Object.entries(walkthroughs)) {
   assert.ok(paragraphs.length >= 2 && paragraphs.every(populated), id + ' walkthrough paragraphs');
 }
 assert.equal(curriculum.exerciseIndex.size, prompts.size + challengeIds.size, 'Unique exercise identifiers');
 assert.ok(curriculum.exerciseIndex.size >= 600, 'At least 600 original exercises');
 assert.deepEqual([...uniqueTypes].sort(), [...supportedTypes].sort(), 'All formats covered by course content');
-console.log(`Curriculum: ${curriculum.ordered.length} checkpoints, ${prompts.size} lesson exercises (${appliedCount} applied and trace questions), ${challengeIds.size} original challenge exercises, ${uniqueTypes.size} formats, nine weeks.`);
+console.log(`Curriculum: ${curriculum.ordered.length} checkpoints including ${curriculum.inWeek(0).length} beginner lessons, ${prompts.size} lesson exercises (${appliedCount} applied and trace questions), ${challengeIds.size} original challenge exercises, ${uniqueTypes.size} formats.`);

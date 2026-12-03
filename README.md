@@ -1,6 +1,6 @@
 # Astro Java
 
-Study IOOP2 Java on a single route through 108 lessons, nine weekly assessments and a cumulative final. Each lesson connects a worked Java example to a practical scenario. Predict what programs print, learn from explanations for individual choices, and revisit difficult concepts in the Java reference.
+Start with nine beginner lessons or follow the IOOP2 route through 108 lessons, nine weekly assessments, and a cumulative final. Read worked Java examples alongside practice, look up terms in the glossary, and revisit difficult concepts in the Java reference.
 
 ## Play locally
 
@@ -12,6 +12,8 @@ npm run dev
 ```
 
 Open the URL printed by Vite. Follow the route from top to bottom. Select a checkpoint or use **Continue course** to open the next lesson or assessment. Lessons unlock in order, and passing a weekly assessment unlocks the following week.
+
+Choose **Start from zero** for the optional beginner path. Hover over, focus, or tap a dotted term in a lesson for its definition. The **Glossary** menu opens the full searchable dictionary.
 
 **Settings → Theme** changes the interface and floating space art. Your selection stays with your save.
 

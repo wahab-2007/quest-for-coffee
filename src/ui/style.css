@@ -137,6 +137,34 @@ code, pre { font-family: ui-monospace, monospace; }
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+.glossary-term {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: .12em;
+  background: transparent;
+  color: var(--link);
+  text-decoration: underline dotted;
+  text-underline-offset: .18em;
+  text-decoration-thickness: .08em;
+}
+.glossary-term:hover, .glossary-term[aria-expanded="true"] { color: var(--ink); }
+.glossary-tooltip {
+  position: fixed;
+  z-index: 5;
+  width: min(19rem, calc(100vw - 3rem));
+  padding: .7rem .85rem;
+  border: 1px solid var(--control);
+  border-radius: .6rem;
+  background: var(--night);
+  box-shadow: 0 .5rem 1.5rem var(--panel-shadow);
+  color: var(--ink);
+  font-size: .93rem;
+  line-height: 1.5;
+}
+.glossary-tooltip strong, .definition-list dt { color: var(--link); font-weight: 750; }
+.glossary-tooltip p { margin-top: .2rem; }
+.definition-list dd { margin: 0; line-height: 1.52; }
 
 .skip-link {
   position: fixed;

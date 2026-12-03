@@ -1,6 +1,7 @@
 import { createCodeBlock, mountExercise } from '../exercises/index.js';
 import { javaProseRenderer } from '../exercises/inline-code.js';
 import { escape } from './shell.js';
+import { markGlossaryTerms } from './glossary.js';
 
 export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, ui }) {
   const total = questions.length;
@@ -57,6 +58,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
         ui.save(data);
       },
       onCheck: result => {
+        if (lesson) markGlossaryTerms(mount.querySelector('.q-feedback'));
         if (accepted) return;
         data.tries++;
         ui.onAnswer(exercise, result.correct, data.tries === 1 && data.hint < 3);
@@ -72,6 +74,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
         ui.save(data);
       },
     });
+    if (lesson) markGlossaryTerms(mount.querySelector('.q-prompt'));
 
     function drawHint() {
       const hints = [
@@ -81,6 +84,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       ];
       hintText.hidden = data.hint === 0;
       hintText.innerHTML = data.hint ? prose(hints[data.hint - 1]) : '';
+      if (lesson) markGlossaryTerms(hintText);
       if (data.hint === 3) {
         const solution = document.createElement('pre');
         solution.className = 'q-code';
@@ -199,7 +203,7 @@ function mountLessonWorkspace(panel, lesson) {
         </details>
         ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${prose(lesson.practiceDetail)}</p></aside>` : ''}
         ${conceptNotesMarkup(lesson, prose)}
-        <p class="muted">Source reference · ${escape(lesson.source)}</p>
+        <p class="lesson-source muted">Source reference · ${escape(lesson.source)}</p>
       </section>
       <section class="lesson-pane lesson-practice" id="lesson-practice" aria-labelledby="practice-title" tabindex="0">
         <h3 class="lesson-pane-heading" id="practice-title" tabindex="-1">Practice</h3>
@@ -207,6 +211,7 @@ function mountLessonWorkspace(panel, lesson) {
       </section>
     </div>`;
   mountWorkedCode(panel.querySelector('#worked-code'), lesson.example.code);
+  markGlossaryTerms(panel.querySelector('.lesson-explanation'));
   for (const control of panel.querySelectorAll('.lesson-jumps button')) {
     control.onclick = () => {
       const pane = panel.querySelector('#' + control.dataset.pane);
@@ -222,6 +227,7 @@ export function walkthroughMarkup(lesson, prose) {
 }
 
 export function conceptNotesMarkup(lesson, prose) {
+  if (lesson.walkthrough === lesson.steps) return '';
   return `<details class="worked-example concept-notes"><summary>Concept notes</summary>
     ${lesson.steps.map(step => `<p>${prose(step)}</p>`).join('')}
   </details>`;
