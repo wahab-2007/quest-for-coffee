@@ -4,7 +4,7 @@ import { escape } from './shell.js';
 
 export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, ui }) {
   const total = questions.length;
-  const data = draft ?? { step: lesson ? -1 : 0, results: [], tries: 0, hint: 0, answer: null };
+  const data = draft && draft.step >= 0 ? draft : { step: 0, results: [], tries: 0, hint: 0, answer: null };
   let mounted;
   let clock;
   let disposed = false;
@@ -12,35 +12,21 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
 
   ui.show(kind, title);
   const panel = ui.content;
-  paint();
+  const dialog = panel.closest('dialog');
+  const practice = lesson ? mountLessonWorkspace(panel, lesson) : panel;
+  if (lesson) dialog?.classList.add('lesson-workspace-panel');
+  paintQuestion();
+  if (lesson && draft?.step >= 0) focusQuestion();
 
-  function paint() {
+  function paintQuestion() {
     mounted?.destroy();
-    if (data.step < 0) {
-      const prose = javaProseRenderer(lesson.example.code);
-      panel.innerHTML = `
-        <aside class="learning-objective"><strong>Learning objective</strong><p>${prose(lesson.objective)}</p></aside>
-        ${walkthroughMarkup(lesson, prose)}
-        <details class="worked-example" open><summary>Worked Java example</summary><div id="worked-code"></div>
-        <p>${prose(lesson.example.note)}</p>
-        ${lesson.example.mode === 'compile' ? '<small class="muted">Verified for compilation. This example needs a desktop display to demonstrate its window.</small>' :
-          `<p><strong>Output</strong></p><pre class="q-code">${escape(lesson.example.output || '(no output)')}</pre>`}
-        </details>
-        ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${prose(lesson.practiceDetail)}</p></aside>` : ''}
-        ${conceptNotesMarkup(lesson, prose)}
-        <p class="muted">Source reference · ${escape(lesson.source)}</p>
-        <div class="panel-actions"><button class="button primary" id="practice">Begin practice <span aria-hidden="true">→</span></button></div>`;
-      mountWorkedCode(panel.querySelector('#worked-code'), lesson.example.code);
-      panel.querySelector('#practice').onclick = () => { data.step = 0; ui.save(data); paint(); focusQuestion(); };
-      return;
-    }
     if (!questions[data.step]) { finish(); return; }
 
     const exercise = questions[data.step];
     const prose = javaProseRenderer(exercise.code, lesson?.example.code);
     ui.sound('question');
     const readout = `Question ${data.step + 1} of ${total}`;
-    panel.innerHTML = `
+    practice.innerHTML = `
       <div class="study-meter"><progress max="${total}" value="${data.step}" aria-label="Questions completed"></progress><span>${readout}</span></div>
       ${deadline ? '<p id="exam-clock" role="timer"></p>' : ''}
       <div id="exercise-mount"></div>
@@ -51,12 +37,12 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
       </div>
       <div class="hint-text" id="hint-text" hidden></div>`;
 
-    const next = panel.querySelector('#next-exercise');
-    const mark = panel.querySelector('#bookmark-exercise');
-    const hint = panel.querySelector('#hint-step');
-    const hintText = panel.querySelector('#hint-text');
-    const skip = panel.querySelector('#skip-exercise');
-    const mount = panel.querySelector('#exercise-mount');
+    const next = practice.querySelector('#next-exercise');
+    const mark = practice.querySelector('#bookmark-exercise');
+    const hint = practice.querySelector('#hint-step');
+    const hintText = practice.querySelector('#hint-text');
+    const skip = practice.querySelector('#skip-exercise');
+    const mount = practice.querySelector('#exercise-mount');
     let accepted = Boolean(data.accepted);
 
     mounted = mountExercise(mount, exercise, {
@@ -141,14 +127,20 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
     data.accepted = false;
     data.answer = null;
     ui.save(data);
-    paint();
-    panel.closest('dialog').scrollTop = 0;
+    paintQuestion();
     focusQuestion();
   }
 
   function focusQuestion() {
-    const prompt = panel.querySelector('.q-prompt');
+    const prompt = practice.querySelector('.q-prompt');
     if (!prompt) return;
+    if (lesson) {
+      const pane = practice.parentElement;
+      pane.scrollTop = 0;
+      pane.scrollIntoView({ block: 'start', inline: 'nearest' });
+    } else if (dialog) {
+      dialog.scrollTop = 0;
+    }
     prompt.tabIndex = -1;
     prompt.focus({ preventScroll: true });
   }
@@ -182,9 +174,47 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
     disposed = true;
     clearTimeout(clock);
     mounted?.destroy();
+    if (lesson) dialog?.classList.remove('lesson-workspace-panel');
   }
 
   return { dispose };
+}
+
+function mountLessonWorkspace(panel, lesson) {
+  const prose = javaProseRenderer(lesson.example.code);
+  panel.innerHTML = `
+    <nav class="lesson-jumps" aria-label="Lesson sections">
+      <button type="button" class="button compact" data-pane="lesson-explanation">Explanation</button>
+      <button type="button" class="button compact" data-pane="lesson-practice">Practice</button>
+    </nav>
+    <div class="lesson-workspace">
+      <section class="lesson-pane lesson-explanation" id="lesson-explanation" aria-labelledby="explanation-title" tabindex="0">
+        <h3 class="lesson-pane-heading" id="explanation-title" tabindex="-1">Explanation</h3>
+        <aside class="learning-objective"><strong>Learning objective</strong><p>${prose(lesson.objective)}</p></aside>
+        ${walkthroughMarkup(lesson, prose)}
+        <details class="worked-example" open><summary>Worked Java example</summary><div id="worked-code"></div>
+        <p>${prose(lesson.example.note)}</p>
+        ${lesson.example.mode === 'compile' ? '<small class="muted">Verified for compilation. This example needs a desktop display to demonstrate its window.</small>' :
+          `<p><strong>Output</strong></p><pre class="q-code">${escape(lesson.example.output || '(no output)')}</pre>`}
+        </details>
+        ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${prose(lesson.practiceDetail)}</p></aside>` : ''}
+        ${conceptNotesMarkup(lesson, prose)}
+        <p class="muted">Source reference · ${escape(lesson.source)}</p>
+      </section>
+      <section class="lesson-pane lesson-practice" id="lesson-practice" aria-labelledby="practice-title" tabindex="0">
+        <h3 class="lesson-pane-heading" id="practice-title" tabindex="-1">Practice</h3>
+        <div class="lesson-practice-content"></div>
+      </section>
+    </div>`;
+  mountWorkedCode(panel.querySelector('#worked-code'), lesson.example.code);
+  for (const control of panel.querySelectorAll('.lesson-jumps button')) {
+    control.onclick = () => {
+      const pane = panel.querySelector('#' + control.dataset.pane);
+      pane.scrollIntoView({ block: 'start', inline: 'nearest' });
+      pane.querySelector('h3').focus({ preventScroll: true });
+    };
+  }
+  return panel.querySelector('.lesson-practice-content');
 }
 
 export function walkthroughMarkup(lesson, prose) {

@@ -60,6 +60,13 @@ try {
   assert.equal(await gate(page, 'w2-01').isDisabled(), true);
   await gate(page, 'w1-01').click();
   await page.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
+  const explanation = page.getByRole('region', { name: 'Explanation', exact: true });
+  const practice = page.getByRole('region', { name: 'Practice', exact: true });
+  const exercises = byId.get('w1-01').exercises;
+  await practice.getByText(exercises[0].prompt, { exact: true }).waitFor();
+  const explanationBox = await explanation.boundingBox();
+  const practiceBox = await practice.boundingBox();
+  assert.ok(explanationBox.x + explanationBox.width <= practiceBox.x + 1, 'Lesson and practice are side by side');
   await page.getByText(byId.get('w1-01').walkthrough[0], { exact: true }).waitFor();
   await page.getByText(byId.get('w1-01').practiceDetail, { exact: true }).waitFor();
   await page.locator('.lesson-teach code.java-inline').getByText('public static void main(String[] args)', { exact: true }).waitFor();
@@ -70,22 +77,23 @@ try {
   assert.equal(await notes.getAttribute('open'), null);
   await notes.locator('summary').click();
   await notes.getByText(byId.get('w1-01').steps[0], { exact: true }).waitFor();
-  await notes.locator('summary').click();
   await button(page, 'Copy code').click();
   await page.getByText('Java code copied.', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), byId.get('w1-01').example.code);
-  await button(page, 'Begin practice').click();
 
-  const exercises = byId.get('w1-01').exercises;
+  const readPosition = await explanation.evaluate(pane => pane.scrollTop);
   const wrong = exercises[0].answer === 0 ? 1 : 0;
   await selectOption(page, wrong);
   await button(page, 'Check answer').click();
   await page.getByText('Try another answer', { exact: true }).waitFor();
   await button(page, 'Get hint').click();
   await page.getByText(exercises[0].hint, { exact: true }).waitFor();
+  assert.equal(await explanation.evaluate(pane => pane.scrollTop), readPosition, 'Practice preserves explanation scroll position');
+  assert.equal(await notes.evaluate(details => details.open), true, 'Practice preserves open concept notes');
   await page.reload();
   await page.getByText(exercises[0].prompt, { exact: true }).waitFor();
   await page.getByText(exercises[0].hint, { exact: true }).waitFor();
+  await explanation.getByText(byId.get('w1-01').walkthrough[0], { exact: true }).waitFor();
   await button(page, 'Close').click();
   await assertBackdropMoves(page, '#space-drift');
   assert.equal(await gate(page, 'w1-01').locator('.checkpoint-status').innerText(), 'In progress');
@@ -172,7 +180,6 @@ try {
   await button(page, 'Continue course').click();
   const second = byId.get('w1-02');
   await page.getByRole('heading', { name: second.title }).waitFor();
-  await button(page, 'Begin practice').click();
   for (const exercise of second.exercises) {
     if (exercise.type === 'multi') {
       await answer(page, exercise);
@@ -263,6 +270,13 @@ try {
   await mobile.getByRole('heading', { name: byId.get('w1-01').title }).waitFor();
   await screenshot(mobile, 'astro-mobile-lesson');
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const mobileExplanation = await mobile.getByRole('region', { name: 'Explanation', exact: true }).boundingBox();
+  const mobilePractice = await mobile.getByRole('region', { name: 'Practice', exact: true }).boundingBox();
+  assert.ok(mobileExplanation.y < mobilePractice.y, 'Mobile keeps practice below the explanation');
+  await button(mobile, 'Practice').tap();
+  assert.equal(await mobile.locator(':focus').getAttribute('id'), 'practice-title');
+  assert.ok(await mobile.locator('.lesson-workspace').evaluate(workspace => workspace.scrollTop > 0));
+  await screenshot(mobile, 'astro-mobile-practice');
   await mobile.close();
   assert.deepEqual(errors, [], 'Screens and mobile loading without browser errors or missing assets');
   await runExerciseBrowserChecks(browser, url);

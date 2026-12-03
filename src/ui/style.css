@@ -232,6 +232,58 @@ progress::-webkit-progress-value { border-radius: 1rem; background: var(--primar
 .panel-content { padding: 1.15rem clamp(.94rem, 3vw, 1.85rem) 1.4rem; }
 .panel-content > * + * { margin-top: .98rem; }
 .panel-content p { line-height: 1.52; }
+#panel.lesson-workspace-panel {
+  width: min(86rem, calc(100vw - 1.5rem));
+  height: min(58rem, calc(100dvh - 1.5rem));
+  overflow: hidden;
+}
+#panel.lesson-workspace-panel[open] { display: flex; flex-direction: column; }
+.lesson-workspace-panel > .panel-bar { flex: none; }
+.lesson-workspace-panel > .panel-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+.lesson-jumps { display: none; }
+.lesson-workspace {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.panel-content > .lesson-workspace { margin-top: 0; }
+.lesson-pane {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.12rem clamp(.9rem, 2vw, 1.7rem) 1.45rem;
+  scrollbar-gutter: stable;
+}
+.lesson-pane:focus-visible { outline-offset: -3px; }
+.lesson-pane > * + *, .lesson-practice-content > * + * { margin-top: 1rem; }
+.lesson-explanation {
+  border-right: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--night) 42%, var(--card));
+}
+.lesson-pane-heading { color: var(--link); font-size: .95rem; letter-spacing: .02em; }
+
+@media (max-width: 57rem) {
+  .lesson-jumps {
+    display: flex;
+    flex: none;
+    gap: .4rem;
+    padding: .5rem .85rem;
+    border-bottom: 1px solid var(--edge);
+    background: var(--night);
+  }
+  .lesson-workspace { display: block; overflow: auto; overscroll-behavior: contain; }
+  .lesson-pane { overflow: visible; scrollbar-gutter: auto; }
+  .lesson-explanation { border-right: 0; border-bottom: 1px solid var(--edge); }
+}
+
 .panel-actions, .answer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .52rem; }
 .panel-actions { margin-top: .95rem; }
 .answer-tools { border-top: 1px solid var(--edge); padding-top: .8rem; }
